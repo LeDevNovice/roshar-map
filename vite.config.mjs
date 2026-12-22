@@ -102,6 +102,8 @@ export default ({ mode }) => {
             skipWaiting: true,
             clientsClaim: true,
             maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+            // Visitors only need the language and search index they use, which are cached at runtime
+            globIgnores: ['**/*.lang-*.js', '**/search-index/**'],
             runtimeCaching: [
               {
                 urlPattern: ({ request }) => request.mode === 'navigate',
@@ -113,8 +115,13 @@ export default ({ mode }) => {
                 handler: 'CacheFirst',
               },
               {
-                urlPattern: ({ url }) => /\/assets\/.*lang-.*\.js$/.test(url.pathname),
+                urlPattern: ({ url }) => /\/assets\/(?:.*\.lang-|search-index\/).*\.js$/.test(url.pathname),
                 handler: 'CacheFirst',
+                options: {
+                  cacheName: 'languages',
+                  // One language file and one search index for each of the five languages
+                  expiration: { maxEntries: 10 },
+                },
               },
             ],
           },
@@ -146,6 +153,9 @@ export default ({ mode }) => {
 
       rollupOptions: {
         output: {
+          chunkFileNames: ({ facadeModuleId }) => facadeModuleId?.includes('/search-index/')
+            ? 'assets/search-index/[name]-[hash].js'
+            : 'assets/[name]-[hash].js',
           manualChunks(id) {
             if (id.includes('node_modules')) {
               return 'vendor'

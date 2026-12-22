@@ -55,3 +55,19 @@ test.describe('with a browser set to an unavailable language', () => {
     await expect(page).toHaveURL(/#\/en-US$/)
   })
 })
+
+test.describe('with the service worker', () => {
+  test.use({ serviceWorkers: 'allow' })
+
+  test('does not download the languages that are not in use', async ({ page }) => {
+    await page.goto('/#/en-US')
+
+    const files = await page.evaluate(`navigator.serviceWorker.ready
+      .then(() => caches.keys())
+      .then(names => Promise.all(names.map(name => caches.open(name).then(cache => cache.keys()))))
+      .then(requests => requests.flat().map(({ url }) => url))`)
+
+    expect(files.filter(file => file.includes('/assets/main-'))).not.toHaveLength(0)
+    expect(files.filter(file => /\.lang-|search-index/.test(file))).toEqual([])
+  })
+})
