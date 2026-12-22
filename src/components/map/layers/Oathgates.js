@@ -35,8 +35,8 @@ export default class Oathgates extends Group {
       `,
       fragmentShader: oathgateTextFragmentShader,
       uniforms: {
-        Texture: { value: textures.oathgates_text },
-        PatternTexture: { value: textures.text_pattern },
+        Texture: textures.oathgates_text,
+        PatternTexture: textures.text_pattern,
         Opacity: { value: this.t }
       },
       extensions: {

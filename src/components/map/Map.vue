@@ -26,19 +26,15 @@
 import {
   Group,
   Mesh,
-  NearestFilter,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
   Raycaster,
-  RepeatWrapping,
   Scene,
   ShaderMaterial,
   Vector2,
   Vector3,
-  WebGLRenderer,
-
-  RGB_S3TC_DXT1_Format, RedFormat
+  WebGLRenderer
 } from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass'
@@ -51,7 +47,7 @@ import fragmentShader from '@/components/map/mapFragmentShader'
 import textFragmentShader from '@/components/map/mapTextFragmentShader'
 import ShatteringPass from '@/components/map/ShatteringPass'
 import TextureManager from '@/components/map/TextureManager'
-import { clamp01, lerp } from '@/utils'
+import { clamp01, lerp, prefersReducedMotion } from '@/utils'
 import { project, unproject } from '@/projection'
 import Factions from '@/components/map/layers/Factions'
 import Graticule from '@/components/map/layers/Graticule'
@@ -61,6 +57,14 @@ import Shadesmar from '@/components/map/layers/Shadesmar'
 import FactionsLegend from '@/components/map/layers/FactionsLegend.vue'
 import Measurement from '@/components/map/Measurement'
 import MeasurementResult from '@/components/map/MeasurementResult.vue'
+
+const MAP_DETAILS = ['map', 'map_text', 'text_pattern']
+const LAYER_TEXTURES = {
+  shadesmar: ['shadesmar_map_bg', 'shadesmar_map_text'],
+  factions: ['factions'],
+  oathgates: ['oathgates_text', 'text_pattern'],
+  silverKingdoms: ['silver_kingdoms', 'silver_kingdoms_text', 'text_pattern']
+}
 
 export default {
   name: 'Map',
@@ -82,6 +86,7 @@ export default {
       textActiveProgress: 0,
       perpendicularityTransition: 0,
       perpendicularityTransitionDirection: 0,
+      detailProgress: 0,
       dimmingProgress: 0,
       dimmingProgressDirection: 0,
       layers: {},
@@ -166,7 +171,7 @@ export default {
       })
     }
 
-    this.loadTextures()
+    this.textureManager.load(['map_bg', 'transition'], true)
       .then(this.setupScene)
       .then(() => {
         this.$el.prepend(this.renderer.domElement)
@@ -180,7 +185,7 @@ export default {
         this.updateLayers(this.layersActive)
         this.update()
         Object.keys(this.layersActive).forEach((layer) => {
-          if (!this.layersActive[layer] && !this.isLayerActivatedByEntry(layer)) {
+          if (this.awaitedLayers.has(layer) || (!this.layersActive[layer] && !this.isLayerActivatedByEntry(layer))) {
             this.layers[layer].visible = false
           }
           this.layers[layer].changeVisibility = true
@@ -190,6 +195,8 @@ export default {
 
         this.onEventChanged(this.activeEvent, null)
         this.onLocationChanged(this.activeLocation, null)
+
+        this.loadRemainingTextures()
       })
       .catch((error) => {
         this.$emit('error', error)
@@ -204,24 +211,33 @@ export default {
     }
   },
   methods: {
-    loadTextures () {
-      const textures = {
-        map_bg: { hqAvailable: true, lossy: true, compressedPixelFormat: RGB_S3TC_DXT1_Format },
-        map: { hqAvailable: true },
-        shadesmar_map_bg: { lossy: true, compressedPixelFormat: RGB_S3TC_DXT1_Format },
-        transition: { pixelFormat: RedFormat },
-        text_pattern: { pixelFormat: RedFormat },
-        map_text: { hqAvailable: true, localized: true },
-        shadesmar_map_text: { hqAvailable: true, localized: true },
-        factions: { hqAvailable: true, lossy: true },
-        oathgates_text: { hqAvailable: true, localized: true, pixelFormat: RedFormat },
-        silver_kingdoms: { hqAvailable: true, pixelFormat: RedFormat },
-        silver_kingdoms_text: { hqAvailable: true, localized: true, pixelFormat: RedFormat }
+    async loadRemainingTextures () {
+      const steps = [
+        () => Promise.all([
+          this.textureManager.load(MAP_DETAILS, true),
+          this.textureManager.loadData('hover_text', false, true, false, 'gb').then((data) => {
+            this.hoverTexture = data
+          })
+        ])
+      ]
+
+      // The layers load their textures by themselves when they are needed first
+      if (!navigator.connection?.saveData) {
+        if (this.textureManager.useHq) {
+          steps.push(() => this.textureManager.load(['map_bg', ...MAP_DETAILS]))
+        }
+
+        steps.push(() => this.textureManager.load(Object.values(LAYER_TEXTURES).flat()))
       }
 
-      return this.textureManager.load(textures)
+      for (const step of steps) {
+        // The map stays usable without these textures
+        await step().catch(error => console.error(error))
+      }
     },
-    async setupScene (textures) {
+    setupScene () {
+      const textures = this.textureManager.uniforms
+
       this.camera = markRaw(new PerspectiveCamera(
         60,
         window.innerWidth / window.innerHeight,
@@ -295,10 +311,11 @@ export default {
           .replace('#define CITY_DOTS_COUNT 0', `#define CITY_DOTS_COUNT ${cityDots.length}`)
           .replace('#define SHADESMAR_CITY_DOTS_COUNT 0', `#define SHADESMAR_CITY_DOTS_COUNT ${shadesmarCityDots.length}`),
         uniforms: {
-          BgTexture: { value: textures.map_bg },
-          OutlineTexture: { value: textures.map },
-          ShadesmarBgTexture: { value: textures.shadesmar_map_bg },
-          TransitionTexture: { value: textures.transition },
+          BgTexture: textures.map_bg,
+          OutlineTexture: textures.map,
+          ShadesmarBgTexture: textures.shadesmar_map_bg,
+          TransitionTexture: textures.transition,
+          DetailTransition: { value: 0 },
           Transition: { value: 0 },
           PerpTransition: { value: 0 },
           PerpLocation: { value: new Vector2() },
@@ -313,10 +330,6 @@ export default {
         }
       }))
 
-      textures.text_pattern.wrapS = RepeatWrapping
-      textures.text_pattern.wrapT = RepeatWrapping
-      textures.text_pattern.magFilter = NearestFilter
-
       const textMaterial = markRaw(new ShaderMaterial({
         // language=GLSL
         vertexShader: `
@@ -330,10 +343,10 @@ export default {
         `,
         fragmentShader: textFragmentShader,
         uniforms: {
-          Texture: { value: textures.map_text },
-          ShadesmarTexture: { value: textures.shadesmar_map_text },
-          PatternTexture: { value: textures.text_pattern },
-          TransitionTexture: { value: textures.transition },
+          Texture: textures.map_text,
+          ShadesmarTexture: textures.shadesmar_map_text,
+          PatternTexture: textures.text_pattern,
+          TransitionTexture: textures.transition,
           Transition: { value: 0 },
           HoveredItem: { value: 0 },
           ActiveItem: { value: 0 },
@@ -355,6 +368,7 @@ export default {
       this.textPlane.position.z = 1
       this.textPlane.frustumCulled = false
 
+      this.awaitedLayers = new Set()
       this.layers = {
         shadesmar: markRaw(new Shadesmar()),
         graticule: markRaw(new Graticule()),
@@ -380,12 +394,15 @@ export default {
       this.shatteringPass = markRaw(new ShatteringPass())
       this.composer.addPass(this.shatteringPass)
 
-      this.hoverTexture = await this.textureManager.loadData('hover_text', false, true, false, 'gb')
     },
     onEventChanged (event, oldEvent) {
       this.highlights.children.forEach(h => h.leave())
 
-      this.perpendicularityTransitionDirection = event !== null && event.perpendicularity ? 1 : -1
+      this.perpendicularityTransitionDirection = -1
+
+      if (event !== null && event.perpendicularity) {
+        this.openPerpendicularity(event)
+      }
 
       if (event !== null && event.shadesmar) {
         this.enterLayer('shadesmar')
@@ -428,6 +445,15 @@ export default {
         this.controls.transitionTo(target.setY(target.y - 10), newPosition.zoom !== undefined ? newPosition.zoom : 0.7, cardHeight)
       })
     },
+    async openPerpendicularity (event) {
+      if (!this.textureManager.isLoaded(['shadesmar_map_bg'])) {
+        await this.textureManager.load(['shadesmar_map_bg']).catch(error => console.error(error))
+      }
+
+      if (this.activeEvent === event) {
+        this.perpendicularityTransitionDirection = 1
+      }
+    },
     onLocationChanged (location, oldLocation) {
       if (location !== null && location.shadesmar) {
         this.enterLayer('shadesmar')
@@ -465,6 +491,10 @@ export default {
         this.perpendicularityTransitionDirection = 0
       }
 
+      if (this.textureManager.isLoaded(MAP_DETAILS)) {
+        this.detailProgress = prefersReducedMotion() ? 1 : clamp01(this.detailProgress + 0.002 * delta)
+      }
+
       this.dimmingProgress += this.dimmingProgressDirection * 0.003 * delta
 
       if (this.dimmingProgress <= 0 || this.dimmingProgress >= 1) {
@@ -483,13 +513,14 @@ export default {
       this.tutorialReferencePosition.x = (tutorialPos.x + 1) * 0.5 * 100
       this.tutorialReferencePosition.y = (1 - tutorialPos.y) * 0.5 * 100
 
+      this.mapMaterial.uniforms.DetailTransition.value = this.detailProgress
       this.mapMaterial.uniforms.PerpTransition.value = this.perpendicularityTransition
       this.mapMaterial.uniforms.DimTransition.value = this.dimmingProgress
       this.mapMaterial.uniforms.Time.value = timestamp / 1000
 
       this.mapMaterial.uniforms.Transition.value = this.layers.shadesmar.progress
       this.textPlane.material.uniforms.Transition.value = this.layers.shadesmar.progress
-      this.textPlane.material.uniforms.Opacity.value = lerp(0.5, 1, 1 - this.dimmingProgress)
+      this.textPlane.material.uniforms.Opacity.value = lerp(0.5, 1, 1 - this.dimmingProgress) * this.detailProgress
 
       document.body.style.cursor = 'initial'
 
@@ -527,6 +558,8 @@ export default {
         ...[...position, rotation.x].map(n => n.toFixed(4)),
         this.renderer.domElement.width,
         this.renderer.domElement.height,
+        this.textureManager.changes,
+        this.detailProgress,
         this.perpendicularityTransition,
         this.dimmingProgress,
         this.lastHoveredItem,
@@ -606,7 +639,25 @@ export default {
         // update any render target sizes here
       }
     },
-    enterLayer (layer) {
+    async enterLayer (layer) {
+      const textures = LAYER_TEXTURES[layer] ?? []
+
+      if (!this.textureManager.isLoaded(textures)) {
+        this.awaitedLayers.add(layer)
+
+        try {
+          await this.textureManager.load(textures)
+        } catch (error) {
+          console.error(error)
+          this.awaitedLayers.delete(layer)
+        }
+
+        // The layer may have been left or entered in the meantime
+        if (!this.awaitedLayers.delete(layer)) {
+          return
+        }
+      }
+
       const layerData = this.layers[layer]
 
       layerData.enter()
@@ -616,6 +667,8 @@ export default {
       }
     },
     leaveLayer (layer) {
+      this.awaitedLayers.delete(layer)
+
       const layerData = this.layers[layer]
 
       layerData.leave()

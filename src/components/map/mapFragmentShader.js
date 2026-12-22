@@ -16,6 +16,7 @@ export default `
   uniform highp sampler2D OutlineTexture;
   uniform highp sampler2D ShadesmarBgTexture;
   uniform highp sampler2D TransitionTexture;
+  uniform highp float DetailTransition;
   uniform highp float Transition;
   uniform highp float PerpTransition;
   uniform highp vec2 PerpLocation;
@@ -36,7 +37,8 @@ export default `
     float aa = maxGrad / 24.;
     float scale = (1. / (maxGrad * .5 + 1.));
 
-    vec3 col = texture2D(bg, vUv).rgb;
+    vec3 base = texture2D(bg, vUv).rgb;
+    vec3 col = base;
 
     float outline = outlines.r - .5;
     col *= -smoothstep(0.5 * COLOR_CONV + aa, 0., outline) * scale * 0.6 + 1.;
@@ -50,7 +52,7 @@ export default `
     float borderFactor = smoothstep(20. * COLOR_CONV + aa, 0., borderSdf + 0.02) * borders;
     col = mix(col, vec3(178. * COLOR_CONV, COLOR_CONV, COLOR_CONV), borderFactor);
 
-    return vec4(col, 1);
+    return vec4(mix(base, col, DetailTransition), 1);
   }
 
   vec2 perturbations(float t) {

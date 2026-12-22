@@ -9,7 +9,7 @@ import { clamp01 } from '@/utils'
 export default class SilverKingdoms extends Group {
   /**
    * Creates the Silver Kingdoms layer.
-   * @param {object} textures - The loaded textures.
+   * @param {object} textures - The uniforms of the textures.
    */
   constructor (textures) {
     super()
@@ -28,7 +28,7 @@ export default class SilverKingdoms extends Group {
 
   /**
    * Initializes the meshes and materials.
-   * @param {object} textures - The loaded textures.
+   * @param {object} textures - The uniforms of the textures.
    */
   init (textures) {
     const geo = new PlaneGeometry(2, 2, 1, 1)
@@ -45,7 +45,7 @@ export default class SilverKingdoms extends Group {
       `,
       fragmentShader: silverKingdomsFragmentShader,
       uniforms: {
-        Texture: { value: textures.silver_kingdoms },
+        Texture: textures.silver_kingdoms,
         Opacity: { value: this.t }
       },
       extensions: {
@@ -67,8 +67,8 @@ export default class SilverKingdoms extends Group {
       `,
       fragmentShader: silverKingdomsTextFragmentShader,
       uniforms: {
-        Texture: { value: textures.silver_kingdoms_text },
-        PatternTexture: { value: textures.text_pattern },
+        Texture: textures.silver_kingdoms_text,
+        PatternTexture: textures.text_pattern,
         Opacity: { value: this.t }
       },
       extensions: {
