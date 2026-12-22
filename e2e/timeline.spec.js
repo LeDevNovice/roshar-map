@@ -45,6 +45,17 @@ test('moves to a year without events', async ({ page }) => {
   await expect(page.locator('.event-card')).toHaveCount(0)
 })
 
+test('moves to a month of a year without events', async ({ page }) => {
+  await openMap(page)
+
+  await page.getByTitle('Go to Date').click()
+  await page.getByLabel('Year').fill('1140')
+  await page.getByLabel('Month').fill('3')
+  await page.getByLabel('Month').press('Enter')
+
+  await expect(page.locator('.scrubber__indicator-year')).toHaveText('1140')
+})
+
 test('asks for a year when the date has none', async ({ page }) => {
   await openMap(page)
 

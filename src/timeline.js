@@ -126,7 +126,8 @@ export function offsetOf ({ years }, date) {
     return lerp(start.offset, end.offset, inverseLerp(start.year, end.year, year))
   }
 
-  if (month === undefined) {
+  // Reference years without events have no months
+  if (month === undefined || end.months.length === 0) {
     return end.offset
   }
 

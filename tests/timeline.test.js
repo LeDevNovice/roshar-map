@@ -87,6 +87,13 @@ describe('offsetOf', () => {
     expect(offsetOf(timeline, [1170])).toBeCloseTo((offsetOf(timeline, [1166]) + offsetOf(timeline, [1174])) / 2)
   })
 
+  test('goes to the start of a reference year without events, whatever the month', () => {
+    const timeline = buildTimeline([event('a', 1174, 1)])
+
+    expect(offsetOf(timeline, [1140, 3])).toBe(offsetOf(timeline, [1140]))
+    expect(offsetOf(timeline, [1140, 10, 2, 1])).toBe(offsetOf(timeline, [1140]))
+  })
+
   test('has no position after the last year', () => {
     expect(offsetOf(buildTimeline([event('a', 1174, 1)]), [1175])).toBeUndefined()
   })
