@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   clamp01,
   compareEvents,
+  findLocale,
   formatDate,
   getTimestampInYear,
   inverseLerp,
@@ -113,5 +114,25 @@ describe('compareEvents', () => {
   test('puts a less precise date before the dates it contains', () => {
     expect(compareEvents({ date: [1173] }, { date: [1173, 3, 4, 3] })).toBeLessThan(0)
     expect(compareEvents({ date: [1173, 3] }, { date: [1173, 3, 4] })).toBeLessThan(0)
+  })
+})
+
+describe('findLocale', () => {
+  const locales = ['en-US', 'es-ES', 'pt-BR', 'pt-PT', 'ru']
+
+  test('prefers an exact match', () => {
+    expect(findLocale('ru', locales)).toBe('ru')
+    expect(findLocale('pt-PT', locales)).toBe('pt-PT')
+  })
+
+  test('falls back to the base language', () => {
+    expect(findLocale('es', locales)).toBe('es-ES')
+    expect(findLocale('es-MX', locales)).toBe('es-ES')
+    expect(findLocale('ru-RU', locales)).toBe('ru')
+  })
+
+  test('finds nothing for an unavailable or unknown language', () => {
+    expect(findLocale('fr-FR', locales)).toBeUndefined()
+    expect(findLocale(undefined, locales)).toBeUndefined()
   })
 })

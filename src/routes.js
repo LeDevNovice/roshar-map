@@ -2,6 +2,8 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import { i18n, loadLanguageAsync } from '@/i18n'
 import { useMainStore } from '@/stores/main'
 import Map from '@/components/map/Map.vue'
+import availableLanguages from '@/lang/menu.json'
+import { findLocale } from '@/utils'
 
 const EmptyComponent = {
   render: () => null
@@ -62,7 +64,7 @@ router.beforeEach(async (to, from, next) => {
 
   if (locale === undefined) {
     const userLocale = navigator.languages !== undefined ? navigator.languages[0] : navigator.language
-    next(`/${userLocale}`)
+    next(`/${findLocale(userLocale, availableLanguages.map(({ code }) => code)) ?? 'en-US'}`)
     return
   }
 

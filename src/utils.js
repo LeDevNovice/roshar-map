@@ -198,3 +198,15 @@ export function debounce (func, timeout = 300) {
     )
   }
 }
+
+/**
+ * Finds the available locale that suits a browser language, by its full code first and then by its base language.
+ * @param {string} [language] - The language reported by the browser.
+ * @param {string[]} locales - The available locale codes.
+ * @returns {string | undefined} - The matching locale code, if there is one.
+ */
+export function findLocale (language, locales) {
+  const base = language?.split('-')[0]
+
+  return locales.find(locale => locale === language) ?? locales.find(locale => locale.split('-')[0] === base)
+}

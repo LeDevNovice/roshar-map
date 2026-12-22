@@ -33,7 +33,6 @@ for (const [language, locale] of [['es', 'es-ES'], ['es-MX', 'es-ES'], ['ru-RU',
     test.use({ locale: language })
 
     test(`starts in ${locale}`, async ({ page }) => {
-      test.fail(true, 'only exact matches with the available languages are recognised')
       await page.goto('/')
 
       await expect(page).toHaveURL(new RegExp(`#/${locale}$`), { timeout: 10000 })
@@ -45,4 +44,14 @@ test('falls back to English for an unavailable language', async ({ page }) => {
   await page.goto('/#/fr-FR')
 
   await expect(page).toHaveURL(/#\/en-US$/)
+})
+
+test.describe('with a browser set to an unavailable language', () => {
+  test.use({ locale: 'fr-FR' })
+
+  test('starts in English', async ({ page }) => {
+    await page.goto('/')
+
+    await expect(page).toHaveURL(/#\/en-US$/)
+  })
 })
