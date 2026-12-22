@@ -674,7 +674,7 @@ const MapControls = function (object, domElement) {
       return
     }
 
-    if (event.target !== document.body) {
+    if (event.target !== document.body && event.target !== scope.domElement) {
       return
     }
 

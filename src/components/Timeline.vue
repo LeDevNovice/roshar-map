@@ -18,6 +18,7 @@
         :class="['timeline__event', { 'timeline__event--active': activeEvent !== null && activeEvent.id === event.id }]"
         :style="{ [offsetStyle]: `${event.offset + offset}px` }"
         :disabled="isDisabled(event)"
+        :tabindex="activeEvent !== null && activeEvent.id === event.id ? 0 : -1"
         @click="$emit('event-selected', event)"
       />
     </template>

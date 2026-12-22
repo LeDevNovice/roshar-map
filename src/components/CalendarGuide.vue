@@ -8,6 +8,7 @@
         <h2>{{ $t('ui.calendar-guide.title') }}</h2>
 
         <button
+          ref="close"
           class="calendar-guide__close"
           :title="$t('ui.close')"
           @click="close"
@@ -49,10 +50,13 @@
           <li
             v-for="s in STEPS"
             :key="s"
-            :class="['calendar-guide__dots-item', { 'calendar-guide__dots-item--active': step === s }]"
-            :title="$t(`ui.calendar-guide.${s}.name`)"
-            @click="step = s"
-          />
+          >
+            <button
+              :class="['calendar-guide__dots-item', { 'calendar-guide__dots-item--active': step === s }]"
+              :title="$t(`ui.calendar-guide.${s}.name`)"
+              @click="step = s"
+            />
+          </li>
         </ul>
         <button
           class="calendar-guide__button calendar-guide__button--next"
@@ -129,6 +133,7 @@ export default {
     }
   },
   mounted () {
+    this.$refs.close.focus()
     document.addEventListener('keyup', this.closeOnEscape)
   },
   unmounted () {
@@ -336,6 +341,9 @@ export default {
 
     &-item {
       display: block;
+      appearance: none;
+      border: none;
+      padding: 0;
       width: 0.75rem;
       height: 0.75rem;
       transform-origin: 50% 50%;

@@ -18,7 +18,14 @@
           :key="day"
           :class="['calendar__day', { 'calendar__day--highlight': isDateHighlighted(month, week, day) }]"
           :style="{ '--delay': getHighlightDelay(month, week, day) }"
+          :role="clickable ? 'button' : undefined"
+          :aria-label="clickable ? `${month}.${week}.${day}` : undefined"
+          :tabindex="clickable && isDateHighlighted(month, week, day) ? 0 : undefined"
           @click="onDateClicked(month, week, day)"
+          @keydown.left.prevent="moveDate(-1)"
+          @keydown.right.prevent="moveDate(1)"
+          @keydown.up.prevent="moveDate(-5)"
+          @keydown.down.prevent="moveDate(5)"
         />
       </div>
     </div>
@@ -75,6 +82,16 @@ export default {
       }
 
       this.$emit('date-click', [month, week, day])
+    },
+    moveDate (days) {
+      const index = this.highlightTimestampRange.start - getTimestampInYear([1, 1, 1]) + days
+
+      if (index < 0 || index >= 500) {
+        return
+      }
+
+      this.$emit('date-click', [Math.trunc(index / 50) + 1, Math.trunc(index / 5) % 10 + 1, index % 5 + 1])
+      this.$nextTick(() => this.$el.querySelector('[tabindex="0"]').focus())
     }
   }
 }
@@ -121,6 +138,10 @@ export default {
     padding: calc(max(var(--base-unit) / 4, 2px));
     box-sizing: border-box;
     position: relative;
+
+    &:focus-visible {
+      z-index: 1;
+    }
 
     &:after {
       display: block;
