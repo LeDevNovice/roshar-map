@@ -1,12 +1,15 @@
 import isMobile from 'is-mobile'
 import {
+  DataTexture,
+  ImageBitmapLoader,
   LinearFilter,
   NearestFilter,
   RedFormat,
   RepeatWrapping,
   RGB_S3TC_DXT1_Format,
   RGBAFormat,
-  TextureLoader,
+  Texture,
+  Vector2,
   WebGLUtils
 } from 'three'
 import { DDSLoader } from 'three/examples/jsm/loaders/DDSLoader'
@@ -16,6 +19,8 @@ const textureUrls = import.meta.glob('/src/assets/textures/**/*', {
   query: '?url',
   import: 'default'
 })
+
+const STRIP_HEIGHT = 256
 
 const TEXTURES = {
   map_bg: { hqAvailable: true, lossy: true, compressedPixelFormat: RGB_S3TC_DXT1_Format },
@@ -73,6 +78,7 @@ export default class TextureManager {
       ? context.getParameter(context.COMPRESSED_TEXTURE_FORMATS)
       : []
     this.locale = locale
+    this.renderer = renderer
 
     // Shared by the materials, so that a texture can be loaded or replaced after they are created
     this.uniforms = Object.fromEntries(Object.keys(TEXTURES).map(name => [name, { value: null }]))
@@ -148,11 +154,17 @@ export default class TextureManager {
       compressed ? texture.compressedPixelFormat : undefined
     ))
 
-    this.pending[url] ??= (compressed ? new DDSLoader() : new TextureLoader()).loadAsync(url).then((data) => {
-      data.format = compressed ? texture.compressedPixelFormat : texture.pixelFormat ?? RGBAFormat
-      data.minFilter = LinearFilter
-      Object.assign(data, texture.options)
+    const options = {
+      format: compressed ? texture.compressedPixelFormat : texture.pixelFormat ?? RGBAFormat,
+      minFilter: LinearFilter,
+      magFilter: LinearFilter,
+      ...texture.options
+    }
 
+    this.pending[url] ??= (compressed
+      ? new DDSLoader().loadAsync(url).then(data => Object.assign(data, options))
+      : this.loadInStrips(url, options)
+    ).then((data) => {
       this.uniforms[name].value?.dispose()
       this.uniforms[name].value = data
       this.changes++
@@ -162,6 +174,39 @@ export default class TextureManager {
     })
 
     return this.pending[url]
+  }
+
+  /**
+   * Loads an image without blocking the page: it is decoded in the background and sent to the graphics card
+   * one strip per frame, since sending the biggest ones at once would freeze the map.
+   * @param {string} url - The URL of the image.
+   * @param {object} options - The properties of the texture.
+   * @returns {Promise<DataTexture>} - Promise resolving to the texture once it is complete.
+   */
+  async loadInStrips (url, options) {
+    const image = await new ImageBitmapLoader()
+      .setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+      .loadAsync(url)
+    const texture = Object.assign(new DataTexture(null, image.width, image.height), options)
+    texture.source.dataReady = false
+    texture.needsUpdate = true
+    this.renderer.initTexture(texture)
+
+    for (let y = 0; y < image.height; y += STRIP_HEIGHT) {
+      const strip = await createImageBitmap(image, 0, y, image.width, Math.min(STRIP_HEIGHT, image.height - y))
+      await new Promise(resolve => requestAnimationFrame(resolve))
+
+      const source = new Texture(strip)
+      source.format = texture.format
+      source.flipY = false
+      source.generateMipmaps = false
+      this.renderer.copyTextureToTexture(source, texture, null, new Vector2(0, y))
+      strip.close()
+    }
+
+    image.close()
+
+    return texture
   }
 
   /**

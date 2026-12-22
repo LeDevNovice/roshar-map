@@ -58,6 +58,7 @@ import FactionsLegend from '@/components/map/layers/FactionsLegend.vue'
 import Measurement from '@/components/map/Measurement'
 import MeasurementResult from '@/components/map/MeasurementResult.vue'
 
+const INTERACTIONS = ['pointermove', 'pointerdown', 'wheel', 'keydown']
 const MAP_DETAILS = ['map', 'map_text', 'text_pattern']
 const LAYER_TEXTURES = {
   shadesmar: ['shadesmar_map_bg', 'shadesmar_map_text'],
@@ -153,6 +154,8 @@ export default {
       this.renderer.setPixelRatio(window.devicePixelRatio)
       this.renderer.setSize(window.innerWidth, window.innerHeight)
       this.renderer.sortObjects = false
+      // Reading the errors makes the page wait for the graphics card
+      this.renderer.debug.checkShaderErrors = import.meta.env.DEV
 
       this.textureManager = new TextureManager(this.renderer, this.$t('texture-locale'))
 
@@ -173,23 +176,20 @@ export default {
 
     this.textureManager.load(['map_bg', 'transition'], true)
       .then(this.setupScene)
+      .then(() => this.compile(this.plane, this.textPlane))
       .then(() => {
         this.$el.prepend(this.renderer.domElement)
+        INTERACTIONS.forEach(type => window.addEventListener(type, this.onInteraction, { passive: true }))
         this.renderer.domElement.addEventListener('webglcontextrestored', () => {
           this.lastView = undefined
         })
 
-        Object.keys(this.layers).forEach((layer) => {
-          this.layers[layer].changeVisibility = false
+        Object.values(this.layers).forEach((layer) => {
+          layer.visible = false
+          layer.changeVisibility = true
         })
         this.updateLayers(this.layersActive)
         this.update()
-        Object.keys(this.layersActive).forEach((layer) => {
-          if (this.awaitedLayers.has(layer) || (!this.layersActive[layer] && !this.isLayerActivatedByEntry(layer))) {
-            this.layers[layer].visible = false
-          }
-          this.layers[layer].changeVisibility = true
-        })
 
         this.$emit('ready')
 
@@ -197,12 +197,14 @@ export default {
         this.onLocationChanged(this.activeLocation, null)
 
         this.loadRemainingTextures()
+        this.compile(this.scene)
       })
       .catch((error) => {
         this.$emit('error', error)
       })
   },
   unmounted () {
+    INTERACTIONS.forEach(type => window.removeEventListener(type, this.onInteraction))
     this.renderer.dispose()
     cancelAnimationFrame(this.latestAnimationFrame)
 
@@ -211,6 +213,10 @@ export default {
     }
   },
   methods: {
+    async compile (...objects) {
+      // Prepares the shaders in the background, otherwise their first use would freeze the page
+      await Promise.all(objects.map(object => this.renderer.compileAsync(object, this.camera, this.scene)))
+    },
     async loadRemainingTextures () {
       const steps = [
         () => Promise.all([
@@ -221,13 +227,8 @@ export default {
         ])
       ]
 
-      // The layers load their textures by themselves when they are needed first
-      if (!navigator.connection?.saveData) {
-        if (this.textureManager.useHq) {
-          steps.push(() => this.textureManager.load(['map_bg', ...MAP_DETAILS]))
-        }
-
-        steps.push(() => this.textureManager.load(Object.values(LAYER_TEXTURES).flat()))
+      if (this.textureManager.useHq && !navigator.connection?.saveData) {
+        steps.push(() => this.textureManager.load(['map_bg', ...MAP_DETAILS]))
       }
 
       for (const step of steps) {
@@ -393,7 +394,6 @@ export default {
       this.composer.addPass(new RenderPass(this.scene, this.camera))
       this.shatteringPass = markRaw(new ShatteringPass())
       this.composer.addPass(this.shatteringPass)
-
     },
     onEventChanged (event, oldEvent) {
       this.highlights.children.forEach(h => h.leave())
@@ -551,6 +551,9 @@ export default {
 
       this.latestAnimationFrame = requestAnimationFrame(this.update)
     },
+    onInteraction () {
+      this.lastInteraction = performance.now()
+    },
     needsRender () {
       // Everything visible on the map that does not move by itself
       const { position, rotation } = this.camera
@@ -578,10 +581,13 @@ export default {
         this.layers.oathgates.enabled ||
         this.shatteringPass.enabled
 
+      // Drawing goes on for a while after an interaction, so that the graphics card is not asleep for the next one
+      const awake = performance.now() - this.lastInteraction < 5000
+
       const changed = view !== this.lastView
       this.lastView = view
 
-      return animated || changed
+      return animated || awake || changed
     },
     updateTextHighlights (delta) {
       const hoveredItem = this.queryHover(this.controls.textHoverPosition.x, this.controls.textHoverPosition.y)
