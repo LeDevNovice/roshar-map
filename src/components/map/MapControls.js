@@ -103,7 +103,7 @@ const MapControls = function (object, domElement) {
           transitionProgress = null
         }
       } else {
-        zoom = lerp(zoom, targetZoom, 0.006 * delta)
+        zoom = lerp(zoom, targetZoom, 1 - Math.exp(-0.006 * delta))
         position.z = lerp(maxZoomHeight, minZoomHeight, zoom)
       }
 
