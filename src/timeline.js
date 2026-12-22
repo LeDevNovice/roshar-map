@@ -97,8 +97,13 @@ export function dateAt ({ events, years }, offset) {
     return { date: [start.year, monthAt(start, offset - start.offset)], circa: false }
   }
 
+  const eventOffset = events.find(event => event.date[0] === start.year)?.offset ?? start.offset
+  if (start.singleEvent && offset <= eventOffset) {
+    return { date: [start.year], circa: false }
+  }
+
   const end = years[endIndex]
-  const lerpOffset = start.singleEvent ? start.offset : startEndOffset
+  const lerpOffset = start.singleEvent ? eventOffset : startEndOffset
   const year = Math.trunc(lerp(start.year + 1, end.year, (offset - lerpOffset) / (end.offset - lerpOffset)))
 
   return { date: [year], circa: false }

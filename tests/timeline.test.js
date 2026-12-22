@@ -62,11 +62,24 @@ describe('dateAt', () => {
     expect(date[0]).toBeLessThan(1174)
   })
 
-  test('gives a date at every position', () => {
+  test('stays in the year of a single event until the event', () => {
+    const timeline = buildTimeline([event('a', 1150, 3, 8, 3), event('b', 1174, 1)])
+    const [{ offset }] = timeline.events
+
+    expect(dateAt(timeline, offset - 2).date).toEqual([1150])
+    expect(dateAt(timeline, offset + 2).date[0]).toBeGreaterThan(1150)
+  })
+
+  test('gives a date at every position and never goes back in time', () => {
     const timeline = buildTimeline(storedEvents)
+    let lastYear = -Infinity
 
     for (let offset = 0; offset <= timeline.events.at(-1).offset; offset++) {
-      expect(dateAt(timeline, offset).date.every(Number.isInteger), offset).toBe(true)
+      const { date } = dateAt(timeline, offset)
+
+      expect(date.every(Number.isInteger), offset).toBe(true)
+      expect(date[0], offset).toBeGreaterThanOrEqual(lastYear)
+      lastYear = date[0]
     }
   })
 })
