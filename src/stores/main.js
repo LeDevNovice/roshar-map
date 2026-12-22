@@ -242,8 +242,7 @@ export const useMainStore = defineStore('main', {
       graticule: false,
       silverKingdoms: false,
       oathgates: false
-    },
-    measurementActive: false,
+    }
   }),
   getters: {
     /**
@@ -372,12 +371,6 @@ export const useMainStore = defineStore('main', {
      */
     unlockTag () {
       this.filter.lockedTag = null
-    },
-    /**
-     * Toggles the measurement tool.
-     */
-    toggleMeasurement () {
-      this.measurementActive = !this.measurementActive
     }
   },
   persist: [
