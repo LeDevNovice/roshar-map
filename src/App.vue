@@ -359,6 +359,17 @@ button {
   font-family: 'Libre Baskerville', serif;
 }
 
+// Not zero, because some components wait for the end of their animation
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
 // Two colors, so that it stands out both on the map and on the panels. The components remove the default
 // outline for pointer users, hence the !important.
 :focus-visible {

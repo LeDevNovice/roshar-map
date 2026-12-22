@@ -267,7 +267,7 @@
 import VueFeather from 'vue-feather'
 import Markdown from '@/components/Markdown.vue'
 import CustomScrollbar from '@/components/CustomScrollbar.vue'
-import { formatDate, getEntryImageSrcSet, compareEvents } from '@/utils'
+import { formatDate, getEntryImageSrcSet, compareEvents, prefersReducedMotion } from '@/utils'
 import xLogo from '@/assets/logos/x.svg'
 import instagramLogo from '@/assets/logos/instagram.svg'
 import facebookLogo from '@/assets/logos/facebook.svg'
@@ -508,7 +508,7 @@ export default {
         const instance = this.$refs.scroller?.osInstance()
         if (instance) {
           const { viewport } = instance.elements()
-          viewport.scrollTo({ top: actualHeight * 0.5, behavior: 'smooth' })
+          viewport.scrollTo({ top: actualHeight * 0.5, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
         }
       }
     },

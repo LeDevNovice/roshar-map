@@ -215,7 +215,7 @@ import { useMeasurementStore } from '@/stores/measurement'
 import VueFeather from 'vue-feather'
 import Timeline from '@/components/Timeline.vue'
 import EventCard from '@/components/EventCard.vue'
-import { formatDate } from '@/utils'
+import { formatDate, prefersReducedMotion } from '@/utils'
 import GoToDate from '@/components/GoToDate.vue'
 import { dateAt, offsetOf } from '@/timeline'
 import SeparateTimelineOverview from '@/components/SeparateTimelineOverview.vue'
@@ -477,7 +477,10 @@ export default {
       this.scrollToEvent(lastEvent)
     },
     scrollTo (offset) {
-      this.$refs.container.scrollTo({ left: this.settings.flipTimeline ? -offset : offset, behavior: 'smooth' })
+      this.$refs.container.scrollTo({
+        left: this.settings.flipTimeline ? -offset : offset,
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth'
+      })
     },
     openGoToDate () {
       if (this.$gtag) {

@@ -1,6 +1,6 @@
 import { Euler, EventDispatcher, MOUSE, Plane, Ray, Raycaster, TOUCH, Vector2, Vector3 } from 'three'
 import Hammer from 'hammerjs'
-import { lerp, smootherstep } from '@/utils.js'
+import { lerp, smootherstep, prefersReducedMotion } from '@/utils.js'
 
 /**
  * Controls for the map camera interaction (pan, zoom, rotate).
@@ -206,7 +206,7 @@ const MapControls = function (object, domElement) {
 
     startPosition.copy(scope.object.position)
 
-    transitionProgress = 0
+    transitionProgress = prefersReducedMotion() ? 1 : 0
   }
 
   //

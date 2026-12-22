@@ -210,3 +210,11 @@ export function findLocale (language, locales) {
 
   return locales.find(locale => locale === language) ?? locales.find(locale => locale.split('-')[0] === base)
 }
+
+/**
+ * Checks whether the user asked their system for less motion.
+ * @returns {boolean} - True if animations should be skipped.
+ */
+export function prefersReducedMotion () {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
