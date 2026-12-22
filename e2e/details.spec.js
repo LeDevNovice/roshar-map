@@ -1,0 +1,64 @@
+import { expect, openMap, test } from './fixtures'
+
+test('opens an event from its card and closes it again @mobile', async ({ page }) => {
+  await openMap(page)
+  await expect(page.locator('.scrubber__indicator-year')).toHaveText('1167.10')
+
+  await page.getByTitle('Next event').click()
+  await page.getByRole('link', { name: 'More...' }).click()
+
+  await expect(page).toHaveURL(/#\/en-US\/events\/gavilars-assassination$/)
+  await expect(page.locator('.details__title')).toHaveText("Gavilar's assassination")
+
+  await page.locator('.details').getByTitle('Close').click()
+  await expect(page).toHaveURL(/#\/en-US$/)
+  await expect(page.locator('.details')).toHaveCount(0)
+})
+
+test('opens a location by clicking on its name on the map', async ({ page }) => {
+  await openMap(page, '#/en-US/locations/urithiru')
+  await expect(page.locator('.details__title')).toHaveText('Urithiru')
+  await page.locator('.details').getByTitle('Close').click()
+  await expect(page.locator('.details')).toHaveCount(0)
+
+  // Marat is just below Urithiru, on which the camera is still centered
+  await page.mouse.move(590, 500)
+  await expect(page.locator('body')).toHaveCSS('cursor', 'pointer')
+  await page.mouse.click(590, 500)
+
+  await expect(page).toHaveURL(/#\/en-US\/locations\/marat$/)
+  await expect(page.locator('.details__title')).toHaveText('Marat')
+})
+
+test('follows a related character from a location', async ({ page }) => {
+  await openMap(page, '#/en-US/locations/urithiru')
+
+  await page.locator('.details__related-link', { hasText: 'Dalinar Kholin' }).click()
+
+  await expect(page).toHaveURL(/#\/en-US\/characters\/dalinar$/)
+  await expect(page.locator('.details__title', { hasText: 'Dalinar Kholin' })).toBeVisible()
+})
+
+test('follows a related event from a location', async ({ page }) => {
+  test.fail(true, 'the entry closes instead, see the activeEvent watcher in App.vue')
+  await openMap(page, '#/en-US/locations/urithiru')
+
+  await page.locator('.details__related-link[href*="/events/"]').first().click()
+
+  await expect(page).toHaveURL(/#\/en-US\/events\/founding-of-the-knights-radiant-and-urithiru$/, { timeout: 10000 })
+  await expect(page.locator('.details__title', { hasText: 'Founding of the Knights Radiant' })).toBeVisible()
+})
+
+test('keeps the entry of a link to an event opened in a new tab', async ({ page }) => {
+  test.fail(true, 'issue #227')
+  await openMap(page, '#/en-US/events/adolin-is-born')
+
+  await expect(page.locator('.details__title')).toHaveText('Adolin is born', { timeout: 10000 })
+})
+
+test('names the series in the page title', async ({ page }) => {
+  test.fail(true, 'vue-i18n reads the | of the title message as a plural separator')
+  await openMap(page, '#/en-US/locations/urithiru')
+
+  await expect(page).toHaveTitle('Urithiru | The Stormlight Archive', { timeout: 10000 })
+})

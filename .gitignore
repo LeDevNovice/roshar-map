@@ -3,6 +3,8 @@ node_modules
 /dist
 /build/lang
 /build/generated
+/playwright-report
+/test-results
 
 # npm lock file
 package-lock.json
