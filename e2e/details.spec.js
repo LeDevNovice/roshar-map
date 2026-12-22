@@ -40,20 +40,29 @@ test('follows a related character from a location', async ({ page }) => {
 })
 
 test('follows a related event from a location', async ({ page }) => {
-  test.fail(true, 'the entry closes instead, see the activeEvent watcher in App.vue')
   await openMap(page, '#/en-US/locations/urithiru')
 
   await page.locator('.details__related-link[href*="/events/"]').first().click()
 
-  await expect(page).toHaveURL(/#\/en-US\/events\/founding-of-the-knights-radiant-and-urithiru$/, { timeout: 10000 })
+  await expect(page).toHaveURL(/#\/en-US\/events\/founding-of-the-knights-radiant-and-urithiru$/)
   await expect(page.locator('.details__title', { hasText: 'Founding of the Knights Radiant' })).toBeVisible()
 })
 
 test('keeps the entry of a link to an event opened in a new tab', async ({ page }) => {
-  test.fail(true, 'issue #227')
   await openMap(page, '#/en-US/events/adolin-is-born')
 
-  await expect(page.locator('.details__title')).toHaveText('Adolin is born', { timeout: 10000 })
+  await expect(page.locator('.details__title')).toHaveText('Adolin is born')
+  await expect(page).toHaveURL(/#\/en-US\/events\/adolin-is-born$/)
+  await expect(page.locator('.scrubber__indicator-year')).toHaveText('1150.3.8.3')
+})
+
+test('closes the entry when the next one does not exist', async ({ page }) => {
+  await openMap(page, '#/en-US/events/adolin-is-born')
+  await expect(page.locator('.details__title')).toHaveText('Adolin is born')
+
+  await page.goto('/#/en-US/events/unknown')
+
+  await expect(page.locator('.details')).toHaveCount(0)
 })
 
 test('names the series in the page title', async ({ page }) => {

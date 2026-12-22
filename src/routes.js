@@ -9,24 +9,7 @@ const EmptyComponent = {
   render: () => null
 }
 
-const detailRoutes = [
-  {
-    name: 'events',
-    specialAction: event => useMainStore().selectEvent(event)
-  },
-  {
-    name: 'locations',
-    specialAction: () => useMainStore().unselectEvent()
-  },
-  {
-    name: 'characters',
-    specialAction: () => useMainStore().unselectEvent()
-  },
-  {
-    name: 'misc',
-    specialAction: () => useMainStore().unselectEvent()
-  }
-]
+const detailRoutes = ['events', 'locations', 'characters', 'misc']
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -35,7 +18,7 @@ const router = createRouter({
       name: 'root',
       path: '/:locale',
       component: Map,
-      children: detailRoutes.map(({ name, specialAction }) => ({
+      children: detailRoutes.map(name => ({
         name,
         path: `${name}/:id`,
         component: EmptyComponent,
@@ -51,7 +34,6 @@ const router = createRouter({
             return
           }
 
-          specialAction(entry)
           next()
         }
       }))
@@ -100,6 +82,23 @@ router.afterEach((to) => {
   }
 
   document.querySelector('title').innerHTML = i18n.global.t('title', { page: pageName })
+})
+
+// The event is selected once the route has changed, otherwise App would take it for an event picked
+// on the timeline and close the entry
+router.afterEach((to, from, failure) => {
+  if (failure || !to.meta.details) {
+    return
+  }
+
+  const store = useMainStore()
+  const entry = store.mappings[to.name][to.params.id]
+
+  if (to.name === 'events' && entry !== undefined) {
+    store.selectEvent(entry)
+  } else {
+    store.unselectEvent()
+  }
 })
 
 /**
