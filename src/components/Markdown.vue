@@ -122,7 +122,7 @@ export default {
             [
               h(
                 'span',
-                { class: 'markdown__translator-note-marker', attrs: { title: this.t('ui.translatorNote.full') } },
+                { class: 'markdown__translator-note-marker', title: this.t('ui.translatorNote.full') },
                 this.t('ui.translatorNote.full')
               ),
               ...node.content.map(child => this.renderNode(child, h, route, RouterLink))
@@ -136,7 +136,7 @@ export default {
               '(',
               h(
                 'abbr',
-                { class: 'markdown__inline-translator-note-marker', attrs: { title: this.t('ui.translatorNote.full') } },
+                { class: 'markdown__inline-translator-note-marker', title: this.t('ui.translatorNote.full') },
                 this.t('ui.translatorNote.abbreviation')
               ),
               ' ',
@@ -169,12 +169,10 @@ export default {
           return h(
             'a',
             {
-              attrs: {
-                href: node.target,
-                title: node.title,
-                target: '_blank',
-                rel: 'noopener'
-              }
+              href: node.target,
+              title: node.title,
+              target: '_blank',
+              rel: 'noopener'
             },
             node.content.map(child => this.renderNode(child, h, route, RouterLink))
           )
