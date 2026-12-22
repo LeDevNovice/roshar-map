@@ -215,9 +215,9 @@ import { useMeasurementStore } from '@/stores/measurement'
 import VueFeather from 'vue-feather'
 import Timeline from '@/components/Timeline.vue'
 import EventCard from '@/components/EventCard.vue'
-import { formatDate, lerp } from '@/utils'
+import { formatDate } from '@/utils'
 import GoToDate from '@/components/GoToDate.vue'
-import { inverseLerp } from '@/utils.js'
+import { dateAt, offsetOf } from '@/timeline'
 import SeparateTimelineOverview from '@/components/SeparateTimelineOverview.vue'
 
 export default {
@@ -363,49 +363,9 @@ export default {
       this.updateOverflow()
 
       const scroll = this.settings.flipTimeline ? -this.$refs.container.scrollLeft : this.$refs.container.scrollLeft
-      const event = this.events.find(event => Math.abs(event.offset - scroll) <= 1)
-      if (event !== undefined) {
-        this.currentDate = formatDate(event.date)
+      const { date, circa } = dateAt(this.store, scroll)
 
-        if (event.circa) {
-          this.currentDate = this.$t('ui.circa', { date: this.currentDate })
-        }
-
-        return
-      }
-
-      let endIndex = this.years.findIndex(year => year.offset >= scroll)
-      if (endIndex === -1) {
-        endIndex = this.years.length
-      }
-
-      const start = this.years[Math.max(endIndex - 1, 0)]
-      const startEndOffset = start.offset + start.size
-
-      if (!start.singleEvent && scroll <= startEndOffset) {
-        const localScroll = scroll - start.offset
-
-        let endMonthIndex = start.months.findIndex(month => month.offset >= localScroll)
-        if (endMonthIndex === -1) {
-          endMonthIndex = start.months.length
-        }
-        const startMonth = start.months[endMonthIndex - 1]
-        const endMonth = endMonthIndex < start.months.length
-          ? start.months[endMonthIndex]
-          : { month: startMonth.month, offset: start.size }
-
-        const displayMonth = lerp(
-          startMonth.month,
-          endMonth.month,
-          (localScroll - startMonth.offset) / (endMonth.offset - startMonth.offset)
-        )
-
-        this.currentDate = formatDate([start.year, Math.trunc(displayMonth) + 1])
-      } else {
-        const end = this.years[endIndex]
-        const lerpOffset = start.singleEvent ? start.offset : startEndOffset
-        this.currentDate = Math.trunc(lerp(start.year + 1, end.year, (scroll - lerpOffset) / (end.offset - lerpOffset)))
-      }
+      this.currentDate = circa ? this.$t('ui.circa', { date: formatDate(date) }) : formatDate(date)
     },
     updateOverflow () {
       const { container } = this.$refs
@@ -477,43 +437,12 @@ export default {
         return
       }
 
-      const matchingYear = this.years.find(y => y.year === date[0])
-      if (date.length === 1 && matchingYear !== undefined) {
-        this.scrollTo(matchingYear.offset)
-        return
-      } else if (date.length === 2 && matchingYear !== undefined) {
-        this.scrollTo(matchingYear.offset + matchingYear.months[date[1] - 1].offset)
-        return
-      } else if (matchingYear !== undefined) {
-        const timeOfMonth = (date[3] ?? 1) - 1 + ((date[2] ?? 1) - 1) * 5
+      const offset = offsetOf(this.store, date)
 
-        const month = matchingYear.months[date[1] - 1]
-        const nextMonth = matchingYear.months[date[1]]
-        const monthWidth = date[1] === 10 ? matchingYear.size - month.offset : nextMonth.offset - month.offset
-
-        this.scrollTo(matchingYear.offset + month.offset + timeOfMonth / 50 * monthWidth)
-
-        return
-      }
-
-      const endIndex = this.years.findIndex(year => year.year >= date[0])
-
-      if (endIndex === -1) {
+      if (offset === undefined) {
         this.jumpToEnd()
         return
       }
-
-      const start = this.years[Math.max(endIndex - 1, 0)]
-      const end = this.years[endIndex]
-      const offset = lerp(
-        start.offset,
-        end.offset,
-        inverseLerp(
-          start.year,
-          end.year,
-          date[0]
-        )
-      )
 
       this.scrollTo(offset)
     },
