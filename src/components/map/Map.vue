@@ -170,6 +170,9 @@ export default {
       .then(this.setupScene)
       .then(() => {
         this.$el.prepend(this.renderer.domElement)
+        this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+          this.lastView = undefined
+        })
 
         Object.keys(this.layers).forEach((layer) => {
           this.layers[layer].changeVisibility = false
@@ -505,7 +508,9 @@ export default {
 
       this.updateCompassRotation()
 
-      this.composer.render(delta)
+      if (this.needsRender()) {
+        this.composer.render(delta)
+      }
 
       this.lastTimestamp = timestamp
 
@@ -514,6 +519,36 @@ export default {
       }
 
       this.latestAnimationFrame = requestAnimationFrame(this.update)
+    },
+    needsRender () {
+      // Everything visible on the map that does not move by itself
+      const { position, rotation } = this.camera
+      const view = [
+        ...[...position, rotation.x].map(n => n.toFixed(4)),
+        this.renderer.domElement.width,
+        this.renderer.domElement.height,
+        this.perpendicularityTransition,
+        this.dimmingProgress,
+        this.lastHoveredItem,
+        this.textHoverProgress,
+        this.lastActiveLocation,
+        this.textActiveProgress,
+        ...Object.values(this.layers).flatMap(({ visible, t, progress }) => [visible, t, progress]),
+        this.highlights.children.length,
+        this.measurement.children.length
+      ].join()
+
+      const animated = this.highlights.children.length > 0 ||
+        this.measurement.children.length > 0 ||
+        this.perpendicularityTransition > 0 ||
+        this.layers.factions.enabled ||
+        this.layers.oathgates.enabled ||
+        this.shatteringPass.enabled
+
+      const changed = view !== this.lastView
+      this.lastView = view
+
+      return animated || changed
     },
     updateTextHighlights (delta) {
       const hoveredItem = this.queryHover(this.controls.textHoverPosition.x, this.controls.textHoverPosition.y)
