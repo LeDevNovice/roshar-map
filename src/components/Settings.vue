@@ -369,7 +369,13 @@ export default {
     padding: 0.25rem 0;
 
     input {
-      display: none;
+      position: absolute;
+      opacity: 0;
+    }
+
+    input:focus-visible + &-check {
+      outline: 2px solid #0F3562;
+      outline-offset: 2px;
     }
 
     &-check {

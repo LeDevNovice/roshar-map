@@ -359,6 +359,20 @@ button {
   font-family: 'Libre Baskerville', serif;
 }
 
+// Two colors, so that it stands out both on the map and on the panels. The components remove the default
+// outline for pointer users, hence the !important.
+:focus-visible {
+  outline: 2px solid #0F3562 !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #FFFFFF !important;
+}
+
+// These fields already have their own focus style
+.go-to-date input:focus-visible, .search__field:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 .loading__fade {
   &-leave-active {
     transition: opacity 0.5s ease-in;

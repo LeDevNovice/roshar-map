@@ -687,6 +687,11 @@ export default {
     &:focus {
       outline: none;
     }
+
+    &:focus-visible {
+      outline-color: #FFFFFF !important;
+      outline-offset: -4px;
+    }
   }
 
   &:after {
