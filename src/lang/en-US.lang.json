@@ -3,7 +3,7 @@
     "text-direction": "ltr",
     "search-language": "en-US",
     "name": "Map of Roshar",
-    "title": "{page} | The Stormlight Archive",
+    "title": "{page} {'|'} The Stormlight Archive",
     "logo": "roshar.png",
     "ui": {
         "loading": "Loading...",

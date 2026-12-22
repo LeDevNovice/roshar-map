@@ -3,7 +3,7 @@
     "text-direction": "ltr",
     "search-language": "es-ES",
     "name": "Mapa de Roshar",
-    "title": "{page} | El archivo de las tormentas",
+    "title": "{page} {'|'} El archivo de las tormentas",
     "logo": "roshar.png",
     "meta": {
         "translator": {

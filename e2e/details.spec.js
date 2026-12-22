@@ -66,8 +66,7 @@ test('closes the entry when the next one does not exist', async ({ page }) => {
 })
 
 test('names the series in the page title', async ({ page }) => {
-  test.fail(true, 'vue-i18n reads the | of the title message as a plural separator')
   await openMap(page, '#/en-US/locations/urithiru')
 
-  await expect(page).toHaveTitle('Urithiru | The Stormlight Archive', { timeout: 10000 })
+  await expect(page).toHaveTitle('Urithiru | The Stormlight Archive')
 })

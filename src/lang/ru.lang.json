@@ -3,7 +3,7 @@
   "text-direction": "ltr",
   "search-language": "ru",
   "name": "Карта Рошара",
-  "title": "{page} | «Архив буресвета»",
+  "title": "{page} {'|'} «Архив буресвета»",
   "logo": "roshar-ru.png",
   "ui": {
     "loading": "Загрузка...",
