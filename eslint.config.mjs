@@ -55,6 +55,15 @@ export default [
       'vue/no-reserved-component-names': 'off'
     }
   },
+  // The functions given to page.evaluate run in the browser
+  {
+    files: ['e2e/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.browser
+      }
+    }
+  },
   // Editor components (dev tools) - allow prop mutation pattern
   {
     files: ['src/components/editor/**/*.vue'],

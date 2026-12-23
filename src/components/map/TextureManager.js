@@ -185,7 +185,7 @@ export default class TextureManager {
    */
   async loadInStrips (url, options) {
     const image = await new ImageBitmapLoader()
-      .setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+      .setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
       .loadAsync(url)
     const texture = Object.assign(new DataTexture(null, image.width, image.height), options)
     texture.source.dataReady = false
@@ -193,7 +193,13 @@ export default class TextureManager {
     this.renderer.initTexture(texture)
 
     for (let y = 0; y < image.height; y += STRIP_HEIGHT) {
-      const strip = await createImageBitmap(image, 0, y, image.width, Math.min(STRIP_HEIGHT, image.height - y))
+      const height = Math.min(STRIP_HEIGHT, image.height - y)
+      // Flipping has to happen here: Firefox sends the top of the image for every strip that is only cropped
+      const strip = await createImageBitmap(image, 0, image.height - y - height, image.width, height, {
+        imageOrientation: 'flipY',
+        premultiplyAlpha: 'none',
+        colorSpaceConversion: 'none'
+      })
       await new Promise(resolve => requestAnimationFrame(resolve))
 
       const source = new Texture(strip)
