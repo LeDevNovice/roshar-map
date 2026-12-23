@@ -13,10 +13,8 @@ export async function openMap (page, hash = '#/en-US') {
 }
 
 export const test = base.extend({
-  // For the tests that break something on purpose
-  allowErrors: [false, { option: true }],
   // Any error thrown or logged by the page fails the test, even if the interface still looks right
-  page: async ({ page, baseURL, allowErrors }, use) => {
+  page: async ({ page, baseURL }, use) => {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     page.on('console', (message) => {
@@ -28,9 +26,7 @@ export const test = base.extend({
 
     await use(page)
 
-    if (!allowErrors) {
-      expect(errors).toEqual([])
-    }
+    expect(errors).toEqual([])
   }
 })
 

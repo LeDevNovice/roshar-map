@@ -33,7 +33,7 @@ export default class Factions extends Group {
       `,
       fragmentShader: factionsFragmentShader,
       uniforms: {
-        Texture: texture,
+        Texture: { value: texture },
         Time: { value: 0 },
         Progress: { value: 0 }
       },

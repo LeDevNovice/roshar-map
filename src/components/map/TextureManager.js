@@ -1,17 +1,5 @@
 import isMobile from 'is-mobile'
-import {
-  DataTexture,
-  ImageBitmapLoader,
-  LinearFilter,
-  NearestFilter,
-  RedFormat,
-  RepeatWrapping,
-  RGB_S3TC_DXT1_Format,
-  RGBAFormat,
-  Texture,
-  Vector2,
-  WebGLUtils
-} from 'three'
+import { LinearFilter, RGBAFormat, TextureLoader, WebGLUtils } from 'three'
 import { DDSLoader } from 'three/examples/jsm/loaders/DDSLoader'
 
 const textureUrls = import.meta.glob('/src/assets/textures/**/*', {
@@ -19,25 +7,6 @@ const textureUrls = import.meta.glob('/src/assets/textures/**/*', {
   query: '?url',
   import: 'default'
 })
-
-const STRIP_HEIGHT = 256
-
-const TEXTURES = {
-  map_bg: { hqAvailable: true, lossy: true, compressedPixelFormat: RGB_S3TC_DXT1_Format },
-  map: { hqAvailable: true },
-  shadesmar_map_bg: { lossy: true, compressedPixelFormat: RGB_S3TC_DXT1_Format },
-  transition: { pixelFormat: RedFormat },
-  text_pattern: {
-    pixelFormat: RedFormat,
-    options: { wrapS: RepeatWrapping, wrapT: RepeatWrapping, magFilter: NearestFilter }
-  },
-  map_text: { hqAvailable: true, localized: true },
-  shadesmar_map_text: { hqAvailable: true, localized: true },
-  factions: { hqAvailable: true, lossy: true },
-  oathgates_text: { hqAvailable: true, localized: true, pixelFormat: RedFormat },
-  silver_kingdoms: { hqAvailable: true, pixelFormat: RedFormat },
-  silver_kingdoms_text: { hqAvailable: true, localized: true, pixelFormat: RedFormat }
-}
 
 function resolveTextureUrl (relativePath) {
   const key = `/src/assets/textures/${relativePath}`
@@ -78,12 +47,6 @@ export default class TextureManager {
       ? context.getParameter(context.COMPRESSED_TEXTURE_FORMATS)
       : []
     this.locale = locale
-    this.renderer = renderer
-
-    // Shared by the materials, so that a texture can be loaded or replaced after they are created
-    this.uniforms = Object.fromEntries(Object.keys(TEXTURES).map(name => [name, { value: null }]))
-    this.pending = {}
-    this.changes = 0
   }
 
   /**
@@ -118,101 +81,50 @@ export default class TextureManager {
   }
 
   /**
-   * Checks if textures are ready to be drawn, in any quality.
-   * @param {string[]} names - The names of the textures.
-   * @returns {boolean} - True if all of them are loaded.
+   * Loads a set of textures.
+   * @param {object} textures - Object where keys are texture names and values are texture configurations.
+   * @returns {Promise<object>} - Promise resolving to the loaded textures map.
    */
-  isLoaded (names) {
-    return names.every(name => this.uniforms[name].value !== null)
-  }
+  load (textures) {
+    const result = {}
 
-  /**
-   * Loads textures into their uniforms, unless they already are.
-   * @param {string[]} names - The names of the textures.
-   * @param {boolean} [light] - Whether to load the smallest files instead of the best quality.
-   * @returns {Promise<void>} - Promise resolving once all the textures are loaded.
-   */
-  async load (names, light = false) {
-    await this.webpPromise
-    await Promise.all(names.map(name => this.loadTexture(name, light)))
-  }
+    const textureLoader = new TextureLoader()
+    const compressedTextureLoader = new DDSLoader()
 
-  /**
-   * Loads a texture into its uniform.
-   * @param {string} name - The name of the texture.
-   * @param {boolean} light - Whether to load the smallest file instead of the best quality.
-   * @returns {Promise<void>} - Promise resolving once the texture is loaded.
-   */
-  loadTexture (name, light) {
-    const texture = TEXTURES[name]
-    const compressed = !light && this.supportsCompression(texture.compressedPixelFormat)
-    const url = resolveTextureUrl(this.buildPath(
-      texture.hqAvailable && this.useHq && !light ? 'hq_' : '',
-      name,
-      texture.localized,
-      texture.lossy,
-      compressed ? texture.compressedPixelFormat : undefined
-    ))
+    return this.webpPromise.then(() => new Promise((resolve, reject) => {
+      Object.keys(textures).forEach((name) => {
+        const texture = textures[name]
 
-    const options = {
-      format: compressed ? texture.compressedPixelFormat : texture.pixelFormat ?? RGBAFormat,
-      minFilter: LinearFilter,
-      magFilter: LinearFilter,
-      ...texture.options
-    }
+        const prefix = (texture.hqAvailable || (texture.hqWebpAvailable && this.webpSupported)) && this.useHq ? 'hq_' : ''
+        const path = this.buildPath(prefix, name, texture.localized, texture.lossy, texture.compressedPixelFormat)
 
-    this.pending[url] ??= (compressed
-      ? new DDSLoader().loadAsync(url).then(data => Object.assign(data, options))
-      : this.loadInStrips(url, options)
-    ).then((data) => {
-      this.uniforms[name].value?.dispose()
-      this.uniforms[name].value = data
-      this.changes++
-    }).catch((error) => {
-      delete this.pending[url]
-      throw new Error(`Could not load texture '${name}'`, { cause: error })
-    })
+        const compressed = this.supportsCompression(texture.compressedPixelFormat)
+        const loader = compressed ? compressedTextureLoader : textureLoader
+        loader.load(
+          resolveTextureUrl(path),
+          (data) => {
+            texture.loaded = true
+            const basePixelFormat = texture.pixelFormat ?? RGBAFormat
+            data.format = compressed ? texture.compressedPixelFormat : basePixelFormat
+            data.minFilter = LinearFilter
 
-    return this.pending[url]
-  }
+            if (texture.options !== undefined) {
+              Object.keys(texture.options).forEach((key) => {
+                data[key] = texture.options[key]
+              })
+            }
 
-  /**
-   * Loads an image without blocking the page: it is decoded in the background and sent to the graphics card
-   * one strip per frame, since sending the biggest ones at once would freeze the map.
-   * @param {string} url - The URL of the image.
-   * @param {object} options - The properties of the texture.
-   * @returns {Promise<DataTexture>} - Promise resolving to the texture once it is complete.
-   */
-  async loadInStrips (url, options) {
-    const image = await new ImageBitmapLoader()
-      .setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
-      .loadAsync(url)
-    const texture = Object.assign(new DataTexture(null, image.width, image.height), options)
-    texture.source.dataReady = false
-    texture.needsUpdate = true
-    this.renderer.initTexture(texture)
+            result[name] = data
 
-    for (let y = 0; y < image.height; y += STRIP_HEIGHT) {
-      const height = Math.min(STRIP_HEIGHT, image.height - y)
-      // Flipping has to happen here: Firefox sends the top of the image for every strip that is only cropped
-      const strip = await createImageBitmap(image, 0, image.height - y - height, image.width, height, {
-        imageOrientation: 'flipY',
-        premultiplyAlpha: 'none',
-        colorSpaceConversion: 'none'
+            if (Object.keys(textures).every(t => textures[t].loaded === true)) {
+              resolve(result)
+            }
+          },
+          undefined,
+          errorEvent => reject(new Error(`Could not load texture '${name}': ${errorEvent.message}`))
+        )
       })
-      await new Promise(resolve => requestAnimationFrame(resolve))
-
-      const source = new Texture(strip)
-      source.format = texture.format
-      source.flipY = false
-      source.generateMipmaps = false
-      this.renderer.copyTextureToTexture(source, texture, null, new Vector2(0, y))
-      strip.close()
-    }
-
-    image.close()
-
-    return texture
+    }))
   }
 
   /**
