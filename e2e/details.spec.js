@@ -48,6 +48,20 @@ test('follows a related event from a location', async ({ page }) => {
   await expect(page.locator('.details__title', { hasText: 'Founding of the Knights Radiant' })).toBeVisible()
 })
 
+test('leaves out the related events of a disabled book', async ({ page }) => {
+  await openMap(page, '#/en-US/locations/urithiru')
+  const hidden = page.locator('.details__related-link[href$="/events/dog-and-dragon"]')
+  const shown = page.locator('.details__related-link[href$="/events/first-meeting-of-monarchs"]')
+  await expect(hidden).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.locator('.settings__tag-list li', { hasText: 'Rhythm of War' }).getByTitle('Disable').click()
+  await page.locator('.settings__tag-list li', { hasText: 'Dalinar' }).getByTitle('Disable').click()
+
+  await expect(hidden).toHaveCount(0)
+  await expect(shown).toHaveCount(1)
+})
+
 test('keeps the entry of a link to an event opened in a new tab', async ({ page }) => {
   await openMap(page, '#/en-US/events/adolin-is-born')
 

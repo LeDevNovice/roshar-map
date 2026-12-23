@@ -391,7 +391,7 @@ export default {
         return []
       }
 
-      const result = this.details.related.map((link) => {
+      const result = this.details.related.filter(link => !this.store.isInDisabledBook(link)).map((link) => {
         const [type, id] = link.split('/', 2)
         const linkDetails = this.store.mappings[type][id]
 
