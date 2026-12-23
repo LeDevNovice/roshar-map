@@ -64,6 +64,7 @@ import VueFeather from 'vue-feather'
 import SearchResults from '@/components/search/SearchResults.vue'
 import { debounce } from '@/utils'
 import { useI18n } from 'vue-i18n'
+import { useMainStore } from '@/stores/main'
 import { useSearchStore } from '@/stores/search'
 
 export default {
@@ -75,8 +76,9 @@ export default {
   emits: ['open', 'close'],
   setup () {
     const { t } = useI18n({ useScope: 'global' })
+    const store = useMainStore()
     const searchStore = useSearchStore()
-    return { t, searchStore }
+    return { t, store, searchStore }
   },
   data () {
     return {
@@ -124,7 +126,7 @@ export default {
       }
 
       const index = this.searchStore.loadedIndices[this.t('sourceFile')]
-      this.searchResults = index.search(query).map(result => result.ref)
+      this.searchResults = index.search(query).map(result => result.ref).filter(entry => !this.store.isInDisabledBook(entry))
 
       if (this.$gtag) {
         this.track(this.$gtag, query)

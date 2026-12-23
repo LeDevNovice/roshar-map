@@ -19,3 +19,20 @@ test('says so when nothing matches', async ({ page }) => {
 
   await expect(page.getByText(/couldn't find anything/)).toBeVisible()
 })
+
+test('leaves out the events of a disabled book', async ({ page }) => {
+  await openMap(page)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.locator('.settings__tag-list li', { hasText: 'Rhythm of War' }).getByTitle('Disable').click()
+  await page.locator('.settings__tag-list li', { hasText: 'Szeth' }).getByTitle('Disable').click()
+  await page.locator('.settings').getByTitle('Close').click()
+
+  await page.getByTitle('Search', { exact: true }).click()
+  await page.getByPlaceholder('Search...').fill('taravangian')
+  await expect(page.locator('.search-result', { has: page.getByText('Taravangian', { exact: true }) })).toBeVisible()
+  await expect(page.locator('.search-result', { hasText: 'Taravangian Ascends' })).toHaveCount(0)
+
+  // Only the books are spoiler filters, the other tags just make room on the timeline
+  await page.getByPlaceholder('Search...').fill('gavilar assassination')
+  await expect(page.locator('.search-result', { hasText: "Gavilar's assassination" })).toBeVisible()
+})

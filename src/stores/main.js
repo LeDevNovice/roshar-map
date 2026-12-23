@@ -43,6 +43,8 @@ mappings.tags = tagCategories.reduce((acc, category) => {
   return acc
 }, {})
 
+const bookTags = tagCategories.find(category => category.id === 'books').tags.map(tag => tag.id)
+
 const locationsByMapId = Object.values(mappings.locations).filter(location => location.mapId !== undefined).reduce((acc, location) => {
   acc[location.mapId] = location
 
@@ -96,6 +98,19 @@ export const useMainStore = defineStore('main', {
     isDisabled (state) {
       return (event) => {
         return state.filter.tags.some(t => event.tags !== undefined && event.tags.includes(t))
+      }
+    },
+    /**
+     * Checks if an entry belongs to a book disabled by filters.
+     * @param {object} state - The store state.
+     * @returns {(entry: string) => boolean} - Function to check an entry given as `type/id`.
+     */
+    isInDisabledBook (state) {
+      return (entry) => {
+        const [type, id] = entry.split('/', 2)
+        const tags = state.mappings[type][id]?.tags ?? []
+
+        return tags.some(t => bookTags.includes(t) && state.filter.tags.includes(t))
       }
     }
   },
