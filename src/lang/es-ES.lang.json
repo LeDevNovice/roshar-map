@@ -51,7 +51,8 @@
         "dismiss": "Ocultar",
         "first-visit": {
             "heading": "Bienvenido",
-            "intro": "**¡Spoilers hasta el final de *Esquirla del amanecer* y *El ritmo de la guerra*!** Sigue adelante bajo tu propio riesgo.\n\nParece que es la primera vez que utilizas esta aplicación. ¿Necesitas ayuda?\n\nSiempre puedes volver a la sección de ayuda desde el menú ubicado en la parte superior derecha.",
+            "spoilers": "**¡Spoilers hasta el final de *Esquirla del amanecer* y *El ritmo de la guerra*!** Sigue adelante bajo tu propio riesgo.",
+            "intro": "Parece que es la primera vez que utilizas esta aplicación. ¿Necesitas ayuda?\n\nSiempre puedes volver a la sección de ayuda desde el menú ubicado en la parte superior derecha.",
             "calendar": "Explicar fechas",
             "tutorial": "Mostrar leyendas"
         },

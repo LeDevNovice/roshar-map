@@ -37,7 +37,8 @@
         "dismiss": "Kapat",
         "first-visit": {
             "heading": "Hoşgeldiniz",
-            "intro": "**Bu uygulamada, yalnızca Karakterler ve Olaylar menülerinden SPOİLER yiyebilirsiniz. Karakterler menüsü DÖRT kitaptan da spoiler İÇERİRKEN, Olaylar menüsünde BİTİRMEDİĞİNİZ kitapları kapatırsanız spoiler YEMEZSİNİZ. Yani bir olay, yalnızca önceki veya bizzat kendi geçtiği kitaptan spoiler içerir.** Riski size ait olmak üzere devam edebilirsiniz.\n\nGörünüşe göre bu uygulamayı ilk kez kullanıyorsunuz. Biraz yardım ister misin?\n\nYardımı daha sonra istediğiniz zaman sağ üstteki menüden bulabilirsiniz.",
+            "spoilers": "**Bu uygulamada, yalnızca Karakterler ve Olaylar menülerinden SPOİLER yiyebilirsiniz. Karakterler menüsü DÖRT kitaptan da spoiler İÇERİRKEN, Olaylar menüsünde BİTİRMEDİĞİNİZ kitapları kapatırsanız spoiler YEMEZSİNİZ. Yani bir olay, yalnızca önceki veya bizzat kendi geçtiği kitaptan spoiler içerir.** Riski size ait olmak üzere devam edebilirsiniz.",
+            "intro": "Görünüşe göre bu uygulamayı ilk kez kullanıyorsunuz. Biraz yardım ister misin?\n\nYardımı daha sonra istediğiniz zaman sağ üstteki menüden bulabilirsiniz.",
             "calendar": "Tarihleri ​​açıkla",
             "tutorial": "İpuçlarını göster"
         },

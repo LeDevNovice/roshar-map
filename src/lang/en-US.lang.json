@@ -44,7 +44,10 @@
         "dismiss": "Dismiss",
         "first-visit": {
             "heading": "Welcome",
-            "intro": "**Spoilers up to the end of *Dawnshard* and *Rhythm of War* ahead!** Continue at your own risk.\n\nIt looks like this is your first use of this app. Would you like some help?\n\nYou can always find help later on from the menu to the top right.",
+            "spoilers": "**Spoilers up to the end of *Dawnshard* and *Rhythm of War* ahead!** Continue at your own risk.",
+            "books": "**Uncheck the books you haven't read yet** to hide their events.",
+            "books-note": "Locations and characters may still contain spoilers. You can change this later in the settings.",
+            "intro": "It looks like this is your first use of this app. Would you like some help?\n\nYou can always find help later on from the menu to the top right.",
             "calendar": "Explain dates",
             "tutorial": "Show hints"
         },

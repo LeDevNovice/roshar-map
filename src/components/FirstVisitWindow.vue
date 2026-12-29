@@ -7,17 +7,41 @@
     >
       <VueFeather type="x" />
     </button>
-    <div class="first-visit-window__icon" />
-    <Markdown
-      class="first-visit-window__text"
-      :content="$t('ui.first-visit.intro')"
-    >
-      <template #prefix>
-        <p class="first-visit-window__heading">
-          {{ $t('ui.first-visit.heading') }}
-        </p>
-      </template>
-    </Markdown>
+    <div class="first-visit-window__content">
+      <div class="first-visit-window__icon" />
+      <Markdown :content="$t('ui.first-visit.spoilers')">
+        <template #prefix>
+          <p class="first-visit-window__heading">
+            {{ $t('ui.first-visit.heading') }}
+          </p>
+        </template>
+      </Markdown>
+      <fieldset class="first-visit-window__books">
+        <Markdown
+          tag="legend"
+          :content="$t('ui.first-visit.books')"
+          inline
+        />
+        <label
+          v-for="book in books"
+          :key="book.id"
+          class="first-visit-window__book"
+        >
+          <input
+            type="checkbox"
+            :checked="!store.filter.tags.includes(book.id)"
+            @change="$event.target.checked ? store.enableTag(book.id) : store.disableTag(book.id)"
+          >
+          <span class="first-visit-window__book-check" />
+          {{ $t(`tags.${book.id}`) }}
+        </label>
+        <Markdown :content="$t('ui.first-visit.books-note')" />
+      </fieldset>
+      <Markdown
+        class="first-visit-window__help"
+        :content="$t('ui.first-visit.intro')"
+      />
+    </div>
     <div class="first-visit-window__buttons">
       <button @click="dismiss">
         {{ $t('ui.dismiss') }}
@@ -37,6 +61,7 @@ import VueFeather from 'vue-feather'
 import Markdown from '@/components/Markdown.vue'
 import { useMainStore } from '@/stores/main'
 import { useSettingsStore } from '@/stores/settings'
+import tagCategories from '@/stores/tags.json'
 
 export default {
   name: 'FirstVisitWindow',
@@ -45,7 +70,8 @@ export default {
   setup () {
     const store = useMainStore()
     const settings = useSettingsStore()
-    return { store, settings }
+    const books = tagCategories.find(category => category.id === 'books').tags
+    return { store, settings, books }
   },
   methods: {
     dismiss () {
@@ -82,13 +108,14 @@ export default {
   padding: 1rem;
   font-size: 14px;
   filter: drop-shadow(0 0.5rem 1rem rgba(0, 0, 0, 0.5));
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  grid-column-gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
   max-width: 350px;
+  max-height: calc(100% - 6rem);
 
   @media (max-width: 640px) {
     top: 6rem;
+    max-height: calc(100% - 9rem);
   }
 
   &-enter-active {
@@ -122,9 +149,18 @@ export default {
     clip-path: polygon(0.5rem 0, calc(100% - 0.5rem) 0, 100% 0.5rem, 100% calc(100% - 0.5rem), calc(100% - 0.5rem) 100%, 0.5rem 100%, 0 calc(100% - 0.5rem), 0 0.5rem);
   }
 
-  &__icon {
+  &__content {
     position: relative;
     z-index: 1;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-column-gap: 0.5rem;
+    margin: 0 -0.25rem;
+    padding: 0 0.25rem;
+    overflow-y: auto;
+  }
+
+  &__icon {
     width: 64px;
     height: 64px;
     background-color: #0f3562;
@@ -134,11 +170,6 @@ export default {
     -webkit-mask-size: 100% 100%;
   }
 
-  &__text {
-    position: relative;
-    z-index: 1;
-  }
-
   &__heading {
     margin: 0;
     font-size: 1.5em;
@@ -146,11 +177,64 @@ export default {
     font-variant: small-caps;
   }
 
+  &__books, &__help {
+    grid-column: 1 / span 2;
+  }
+
+  &__books {
+    margin: 0;
+    padding: 0;
+    border: none;
+
+    legend {
+      padding: 1em 0;
+    }
+  }
+
+  &__book {
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+    cursor: pointer;
+
+    input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    input:focus-visible + &-check {
+      outline: 2px solid #0F3562;
+      outline-offset: 2px;
+    }
+
+    &-check {
+      width: 1rem;
+      height: 1rem;
+      background: color.adjust(#F5ECDA, $lightness: -30%);
+      padding: 0.25rem;
+      box-sizing: border-box;
+      margin-inline-end: 0.5rem;
+
+      &:after {
+        display: block;
+        content: '';
+        width: 100%;
+        height: 100%;
+        background: #0a3972;
+        transform: rotate(45deg) scale(0);
+        transition: transform 0.2s ease-in-out;
+      }
+    }
+
+    input:checked + &-check:after {
+      transform: rotate(45deg) scale(1);
+    }
+  }
+
   &__buttons {
     text-align: center;
     position: relative;
     z-index: 1;
-    grid-column: 1 / span 2;
 
     button {
       display: inline-block;
@@ -186,7 +270,8 @@ export default {
     position: absolute;
     top: 0.5rem;
     right: 0.5rem;
-    background: none;
+    background: #F5ECDA;
+    border-radius: 50%;
     border: none;
     cursor: pointer;
     color: #242629;

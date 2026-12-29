@@ -26,6 +26,41 @@ test.describe('on the first visit', () => {
     await expect(page.locator('.first-visit-window')).toHaveCount(0)
     await expect(page.locator('.changelog')).toHaveCount(0)
   })
+
+  test('hides the events of the books that are not read yet', async ({ page }) => {
+    await openMap(page)
+    await page.locator('.changelog__confirm').click()
+    const event = page.locator('.timeline__event[title="Taravangian Ascends"]')
+    await expect(event).toBeEnabled()
+
+    const book = page.locator('.first-visit-window').getByLabel('Rhythm of War')
+    await book.press('Space')
+    await expect(event).toBeDisabled()
+    await book.press('Space')
+    await expect(event).toBeEnabled()
+    await book.press('Space')
+    await expect(book).not.toBeChecked()
+    await expect(event).toBeDisabled()
+
+    await page.locator('.first-visit-window').getByRole('button', { name: 'Dismiss' }).last().click()
+    await page.reload()
+    await openMap(page)
+    await expect(event).toBeDisabled()
+  })
+
+  test('shows all the books on a small screen @mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 553 })
+    await openMap(page)
+    await page.locator('.changelog__confirm').click()
+
+    const lastBook = page.locator('.first-visit-window').getByText('Rhythm of War', { exact: true }).last()
+    await expect(lastBook).toBeInViewport({ ratio: 1 })
+    await lastBook.click()
+    await expect(page.getByLabel('Rhythm of War')).not.toBeChecked()
+
+    await page.locator('.first-visit-window').getByRole('button', { name: 'Show hints' }).click()
+    await expect(page.locator('.first-visit-window')).toHaveCount(0)
+  })
 })
 
 for (const [language, locale] of [['es', 'es-ES'], ['es-MX', 'es-ES'], ['ru-RU', 'ru'], ['tr-TR', 'tr'], ['zh-CN', 'zh']]) {

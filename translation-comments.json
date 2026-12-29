@@ -81,6 +81,18 @@
     "ui.dismiss": "Dismiss Link/Button",
     "ui.first-visit": "First Visit Panel",
     "ui.first-visit.heading": "Heading",
+    "ui.first-visit.spoilers": {
+        "name": "Spoiler Warning",
+        "markdown": "block"
+    },
+    "ui.first-visit.books": {
+        "name": "Book Selection Label",
+        "markdown": "inline"
+    },
+    "ui.first-visit.books-note": {
+        "name": "Book Selection Note",
+        "markdown": "block"
+    },
     "ui.first-visit.intro": {
         "name": "Intro Text",
         "markdown": "block"
