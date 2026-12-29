@@ -15,7 +15,6 @@
             "events/taravangian-arrives-in-urithiru",
             "events/taravangian-ascends",
             "events/taravangian-crowned-king-of-jah-keved",
-            "events/taravangian-visits-the-nightwatcher",
             "events/taravangians-treachery",
             "events/the-battle-of-thaylen-field",
             "locations/kharbranth"
@@ -473,7 +472,6 @@
             "events/creation-of-the-diagram",
             "events/dalinar-visits-the-nightwatcher",
             "events/shattering-of-adonalsium",
-            "events/taravangian-visits-the-nightwatcher",
             "locations/valley"
         ],
         "image": {
