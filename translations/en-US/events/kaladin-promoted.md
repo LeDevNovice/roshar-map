@@ -1,5 +1,5 @@
 # Kaladin's future unclear
-Kaladin discuses his future with Zahel after being "promoted" by Dalinar.
+Kaladin discusses his future with Zahel after being "promoted" by Dalinar.
 
 ## Details
 After returning from the battle in #[Hearthstone](locations/hearthstone), #[Kaladin](characters/kaladin) is summoned by #[Dalinar](characters/dalinar) and informed that he will be removed from the front lines of the war as the effects of his battle shock continue to worsen. Dalinar offers a promotion to Kaladin, so that he can continue serving in the military off the battlefield, but Kaladin is skeptical that this is a viable option.

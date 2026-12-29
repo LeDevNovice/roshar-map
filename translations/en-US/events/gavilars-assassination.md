@@ -4,7 +4,7 @@ Gavilar Kholin was assassinated by Szeth on behalf of the listeners. Highprinces
 
 ## Details
 
-After the discovering of the listeners near the Shattered Plains, Gavilar took a sudden interest in their people and eventually invited them to Kholinar to sign a treaty. While peace treaties were supposed to be signed in Kholinar, the Parshendi leaders  purchased Szeth and arranged the assassination of Gavilar that very night. Szeth succesfully assassinated Gavilar and fled the city. The listener leaders gave themselves up while the rest of their people fled to the Shattered Plains. In the following days, the Alethi highprinces swore the Vengeance Pact and sent armies to the Shattered Plains to fight the War of Reckoning.
+After the discovering of the listeners near the Shattered Plains, Gavilar took a sudden interest in their people and eventually invited them to Kholinar to sign a treaty. While peace treaties were supposed to be signed in Kholinar, the Parshendi leaders  purchased Szeth and arranged the assassination of Gavilar that very night. Szeth successfully assassinated Gavilar and fled the city. The listener leaders gave themselves up while the rest of their people fled to the Shattered Plains. In the following days, the Alethi highprinces swore the Vengeance Pact and sent armies to the Shattered Plains to fight the War of Reckoning.
 
 ## Metadata
 
