@@ -501,6 +501,7 @@ import CharacterProperties from '@/components/editor/CharacterProperties.vue'
 import MiscProperties from '@/components/editor/MiscProperties.vue'
 import TagProperties from '@/components/editor/TagProperties.vue'
 import languageMenu from '@/lang/menu.json'
+import { compareEvents } from '@/utils'
 
 const generatedLangModules = import.meta.glob('/build/generated/lang/*.lang.json')
 
@@ -1170,35 +1171,7 @@ export default {
       }
     },
     sortEvents () {
-      this.events.sort(
-        (a, b) => {
-          let j = 0
-
-          for (let i = 0; i < a.date.length; i++) {
-            if (j === b.date.length - 1 && b.date[j] !== a.date[i]) {
-              return a.date[i] - b.date[j]
-            }
-
-            if (a.date[i] !== b.date[j]) {
-              return a.date[i] - b.date[j]
-            }
-
-            j += 1
-          }
-
-          if (j !== b.date.length) {
-            return -1
-          }
-
-          if (a.tieBreaker !== undefined && b.tieBreaker !== undefined) {
-            return a.tieBreaker - b.tieBreaker
-          } else if (a.tieBreaker !== undefined) {
-            return 1
-          }
-
-          return -1
-        }
-      )
+      this.events.sort(compareEvents)
     },
     sortLocationsByMapId () {
       this.locations.sort((a, b) => {

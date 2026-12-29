@@ -6,40 +6,30 @@
  * @param {object} b - The second event.
  * @param {number[]} [b.date] - The date of the second event.
  * @param {number} [b.tieBreaker] - The tie breaker value of the second event.
- * @returns {number} - 1 if a > b, -1 if a < b, or difference in date components.
+ * @returns {number} - Positive if a > b, negative if a < b, 0 if nothing tells them apart.
  */
 export function compareEvents (a, b) {
-  if (a.date === undefined) {
-    return 1
-  } else if (b.date === undefined) {
-    return -1
+  if (a.date === undefined || b.date === undefined) {
+    return Number(a.date === undefined) - Number(b.date === undefined)
   }
 
-  let j = 0
+  const sharedLength = Math.min(a.date.length, b.date.length)
 
-  for (let i = 0; i < a.date.length; i++) {
-    if (j === b.date.length - 1 && b.date[j] !== a.date[i]) {
-      return a.date[i] - b.date[j]
+  for (let i = 0; i < sharedLength; i++) {
+    if (a.date[i] !== b.date[i]) {
+      return a.date[i] - b.date[i]
     }
-
-    if (a.date[i] !== b.date[j]) {
-      return a.date[i] - b.date[j]
-    }
-
-    j += 1
   }
 
-  if (j !== b.date.length) {
-    return -1
+  if (a.date.length !== b.date.length) {
+    return a.date.length - b.date.length
   }
 
   if (a.tieBreaker !== undefined && b.tieBreaker !== undefined) {
     return a.tieBreaker - b.tieBreaker
-  } else if (a.tieBreaker !== undefined) {
-    return 1
   }
 
-  return -1
+  return Number(a.tieBreaker !== undefined) - Number(b.tieBreaker !== undefined)
 }
 
 /**

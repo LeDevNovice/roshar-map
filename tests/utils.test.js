@@ -9,6 +9,7 @@ import {
   lerp,
   smootherstep
 } from '@/utils'
+import baseEvents from '@/stores/events.json'
 
 describe('formatDate', () => {
   test('joins the known date components with dots', () => {
@@ -114,6 +115,18 @@ describe('compareEvents', () => {
   test('puts a less precise date before the dates it contains', () => {
     expect(compareEvents({ date: [1173] }, { date: [1173, 3, 4, 3] })).toBeLessThan(0)
     expect(compareEvents({ date: [1173, 3] }, { date: [1173, 3, 4] })).toBeLessThan(0)
+    expect(compareEvents({ date: [1173, 3, 4, 3] }, { date: [1173] })).toBeGreaterThan(0)
+    expect(compareEvents({ date: [1173, 3, 4] }, { date: [1173, 3] })).toBeGreaterThan(0)
+  })
+
+  test('keeps the order of events that nothing tells apart', () => {
+    expect(compareEvents({ date: [1173, 3] }, { date: [1173, 3] })).toBe(0)
+    expect(compareEvents({ date: [1173, 3], tieBreaker: 1 }, { date: [1173, 3], tieBreaker: 1 })).toBe(0)
+  })
+
+  // Two events of the same date need a tie breaker, otherwise their order depends on the one of the file
+  test('gives the events of the map a single possible order', () => {
+    expect(ids([...baseEvents].reverse().sort(compareEvents))).toEqual(ids([...baseEvents].sort(compareEvents)))
   })
 })
 

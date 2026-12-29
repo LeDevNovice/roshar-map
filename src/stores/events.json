@@ -624,7 +624,8 @@
         },
         "related": [
             "characters/shallan"
-        ]
+        ],
+        "tieBreaker": 2
     },
     {
         "id": "rysn-is-born",
@@ -646,7 +647,8 @@
         "related": [
             "characters/rysn",
             "locations/thaylenah"
-        ]
+        ],
+        "tieBreaker": 1
     },
     {
         "id": "eshonai-is-born",
@@ -667,7 +669,8 @@
         },
         "related": [
             "characters/eshonai"
-        ]
+        ],
+        "tieBreaker": 0
     },
     {
         "id": "venli-is-born",
@@ -1261,7 +1264,8 @@
         "related": [
             "locations/hearthstone",
             "characters/kaladin"
-        ]
+        ],
+        "tieBreaker": 1
     },
     {
         "id": "rysn-in-the-reshi-isles",
@@ -1291,7 +1295,8 @@
             "characters/rysn",
             "locations/reshi-isles",
             "locations/reshi-sea"
-        ]
+        ],
+        "tieBreaker": 0
     },
     {
         "id": "ishikk",
@@ -4109,7 +4114,8 @@
             "locations/urithiru",
             "characters/taravangian",
             "misc/diagram"
-        ]
+        ],
+        "tieBreaker": 1
     },
     {
         "id": "nameless-arrival",
@@ -4138,7 +4144,8 @@
             "characters/shallan",
             "characters/adolin"
         ],
-        "shadesmar": true
+        "shadesmar": true,
+        "tieBreaker": 0
     },
     {
         "id": "taravangians-treachery",
@@ -4244,7 +4251,8 @@
         "related": [
             "locations/urithiru",
             "characters/venli"
-        ]
+        ],
+        "tieBreaker": 1
     },
     {
         "id": "ruthar-replaced",
@@ -4276,7 +4284,8 @@
             "characters/dalinar",
             "characters/renarin",
             "characters/wit"
-        ]
+        ],
+        "tieBreaker": 0
     },
     {
         "id": "war-in-emul",
@@ -4315,7 +4324,8 @@
             "characters/renarin",
             "characters/wit",
             "characters/szeth"
-        ]
+        ],
+        "tieBreaker": 1
     },
     {
         "id": "lasting-integrity-arrival",
@@ -4349,7 +4359,8 @@
             "characters/shallan",
             "characters/adolin"
         ],
-        "shadesmar": true
+        "shadesmar": true,
+        "tieBreaker": 0
     },
     {
         "id": "third-node-destroyed",
@@ -4398,7 +4409,8 @@
         },
         "related": [
             "locations/urithiru"
-        ]
+        ],
+        "tieBreaker": 1
     },
     {
         "id": "dalinar-visits-taravangian",
@@ -4433,7 +4445,8 @@
             "locations/emul",
             "characters/dalinar",
             "characters/taravangian"
-        ]
+        ],
+        "tieBreaker": 0
     },
     {
         "id": "end-of-emul-campaign",
