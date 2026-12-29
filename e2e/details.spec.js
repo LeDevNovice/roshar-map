@@ -79,6 +79,26 @@ test('closes the entry when the next one does not exist', async ({ page }) => {
   await expect(page.locator('.details')).toHaveCount(0)
 })
 
+test('stays where it was scrolled to while it closes', async ({ page }) => {
+  await openMap(page, '#/en-US/events/taravangian-ascends')
+  const viewport = page.locator('.details [data-overlayscrollbars-viewport]')
+  await expect(page.locator('.details-enter-active')).toHaveCount(0)
+  await viewport.evaluate(element => element.scrollTo({ top: 500, behavior: 'instant' }))
+  await expect.poll(() => viewport.evaluate(element => element.scrollTop)).toBe(500)
+
+  const [before, after] = await page.locator('.details').evaluate((details) => {
+    const top = () => Math.round(details.querySelector('.details__title').getBoundingClientRect().top)
+    const before = top()
+
+    return new Promise((resolve) => {
+      new MutationObserver(() => resolve([before, top()])).observe(details, { attributes: true, attributeFilter: ['class'] })
+      details.querySelector('.details__close').click()
+    })
+  })
+
+  expect(after).toBe(before)
+})
+
 test('names the series in the page title', async ({ page }) => {
   await openMap(page, '#/en-US/locations/urithiru')
 

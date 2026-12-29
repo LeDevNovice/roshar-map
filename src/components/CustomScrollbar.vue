@@ -61,6 +61,30 @@ export default {
       return opts;
     }
   },
+  beforeUnmount() {
+    const elements = this.osInstance()?.elements();
+
+    if (elements) {
+      const { host, viewport } = elements;
+      this.lastState = {
+        host,
+        hostAttribute: host.getAttribute('data-overlayscrollbars'),
+        viewport,
+        viewportAttribute: viewport.getAttribute('data-overlayscrollbars-viewport'),
+        scrollTop: viewport.scrollTop
+      };
+    }
+  },
+  unmounted() {
+    // The scrollbar is destroyed before the closing animation of a panel, which would lay out its content again
+    // and show it from the top. Its attributes keep the content in place until the panel is gone.
+    if (this.lastState) {
+      const { host, hostAttribute, viewport, viewportAttribute, scrollTop } = this.lastState;
+      host.setAttribute('data-overlayscrollbars', hostAttribute);
+      viewport.setAttribute('data-overlayscrollbars-viewport', viewportAttribute);
+      viewport.scrollTop = scrollTop;
+    }
+  },
   methods: {
     osInstance() {
       return this.$refs.os?.osInstance();
