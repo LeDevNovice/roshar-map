@@ -490,6 +490,10 @@ export default {
     window.addEventListener('resize', this.onResize)
     this.onResize()
   },
+  beforeUnmount () {
+    const scrollTop = this.$refs.scroller?.osInstance()?.elements().viewport.scrollTop ?? 0
+    this.$el.style.setProperty('--scroll-top', `${scrollTop}px`)
+  },
   unmounted () {
     window.removeEventListener('resize', this.onResize)
     if (this.shareCopiedTimeout !== null) {
@@ -644,6 +648,14 @@ export default {
 
   &-leave-active {
     transition: transform 0.75s ease-in, opacity 0.75s ease-in;
+  }
+
+  // The fixed background scrolls with the text as soon as the panel is transformed, so it would jump. On iOS it
+  // always scrolls with the text.
+  @supports not (-webkit-touch-callout: none) {
+    &-leave-active .details__image-art {
+      background-position-y: var(--scroll-top);
+    }
   }
 
   &-leave-from {

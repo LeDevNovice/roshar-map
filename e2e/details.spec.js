@@ -86,17 +86,20 @@ test('stays where it was scrolled to while it closes', async ({ page }) => {
   await viewport.evaluate(element => element.scrollTo({ top: 500, behavior: 'instant' }))
   await expect.poll(() => viewport.evaluate(element => element.scrollTop)).toBe(500)
 
-  const [before, after] = await page.locator('.details').evaluate((details) => {
+  const [before, after, imageOffset] = await page.locator('.details').evaluate((details) => {
     const top = () => Math.round(details.querySelector('.details__title').getBoundingClientRect().top)
+    const imageOffset = () => getComputedStyle(details.querySelector('.details__image-art')).backgroundPositionY
     const before = top()
 
     return new Promise((resolve) => {
-      new MutationObserver(() => resolve([before, top()])).observe(details, { attributes: true, attributeFilter: ['class'] })
+      new MutationObserver(() => resolve([before, top(), imageOffset()])).observe(details, { attributes: true, attributeFilter: ['class'] })
       details.querySelector('.details__close').click()
     })
   })
 
   expect(after).toBe(before)
+  // The image is fixed to the window, except while the panel slides
+  expect(imageOffset).toBe('500px')
 })
 
 test('names the series in the page title', async ({ page }) => {
