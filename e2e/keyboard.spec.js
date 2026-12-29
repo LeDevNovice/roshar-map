@@ -57,6 +57,56 @@ test('picks a date in the calendar guide', async ({ page }) => {
   await expect(guide).toHaveCount(0)
 })
 
+const menus = [
+  { button: 'Settings', panel: '.settings--open' },
+  { button: 'Menu', panel: '.info--open' },
+  { button: 'Search', panel: '.search--open' }
+]
+
+for (const { button, panel } of menus) {
+  test(`closes the ${button.toLowerCase()} panel with escape`, async ({ page }) => {
+    await openMap(page)
+    await page.locator('.app__actions').getByRole('button', { name: button, exact: true }).click()
+    await expect(page.locator(panel)).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(page.locator(panel)).toHaveCount(0)
+  })
+}
+
+test('closes only the topmost window with escape', async ({ page }) => {
+  await openMap(page, '#/en-US/events/adolin-is-born')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByTitle('How to read this?').click()
+  await expect(page.locator('.calendar-guide')).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.calendar-guide')).toHaveCount(0)
+  await expect(page.locator('.settings--open')).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.settings--open')).toHaveCount(0)
+})
+
+test('keeps the measurement when escape closes a panel', async ({ page }) => {
+  await openMap(page)
+  await page.getByTitle('Measure distances').click()
+  await page.locator('canvas').click({ position: { x: 640, y: 300 } })
+  const start = page.locator('.measurement-result').getByRole('row', { name: 'Start' })
+  await expect(start).toBeVisible()
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  // Pressing twice without releasing repeats the key, as when holding it
+  await page.keyboard.down('Escape')
+  await page.keyboard.down('Escape')
+  await page.keyboard.up('Escape')
+  await expect(page.locator('.settings--open')).toHaveCount(0)
+  await expect(start).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(start).toHaveCount(0)
+})
+
 test.describe('with reduced motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
 

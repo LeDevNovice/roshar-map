@@ -188,7 +188,27 @@ export default {
       }
     }
   },
+  mounted () {
+    // Capturing, because the map also listens to this key to reset the measurement
+    document.addEventListener('keydown', this.closeOnEscape, true)
+  },
+  unmounted () {
+    document.removeEventListener('keydown', this.closeOnEscape, true)
+  },
   methods: {
+    closeOnEscape (event) {
+      // Escape can also cancel the text being composed in the search, for example in Chinese
+      if (event.key !== 'Escape' || event.isComposing || this.openedMenu === null) {
+        return
+      }
+
+      event.stopPropagation()
+
+      // These windows open above the menus and close themselves
+      if (!this.settings.calendarGuideOpen && !this.settings.goToDateOpen) {
+        this.closeMenu()
+      }
+    },
     onReady () {
       this.ready = true
 

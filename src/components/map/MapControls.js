@@ -670,7 +670,10 @@ const MapControls = function (object, domElement) {
     }
 
     if (event.key === 'Escape') {
-      scope.dispatchEvent({ type: 'escape' })
+      // Holding the key only counts once, it may have just closed a menu
+      if (!event.repeat) {
+        scope.dispatchEvent({ type: 'escape' })
+      }
       return
     }
 
