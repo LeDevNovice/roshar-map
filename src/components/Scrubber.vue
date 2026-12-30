@@ -102,7 +102,7 @@
             class="scrubber__years"
           >
             <template
-              v-for="{ year, offset, months, singleEvent } in years.filter(year => year.display)"
+              v-for="{ year, offset, months, singleEvent } in (years ?? []).filter(year => year.display)"
               :key="year"
             >
               <span
@@ -118,6 +118,24 @@
                 :class="['scrubber__month', `scrubber__month--${month}`]"
               >
                 {{ $t(`numbers[${month}]`) }}
+              </span>
+            </template>
+            <template v-if="books !== undefined">
+              <span
+                v-for="{ id, offset } in books"
+                :key="`book-${id}`"
+                :style="{ [offsetStyle]: `${offset + timelineOffset}px` }"
+                class="scrubber__year scrubber__year--book"
+              >
+                {{ id !== undefined ? $t(`tags.${id}`) : $t('ui.timeline-order.no-chapter') }}
+              </span>
+              <span
+                v-for="event in events.filter(({ chapter }) => chapter !== undefined)"
+                :key="`chapter-${event.id}`"
+                :style="{ [offsetStyle]: `${event.offset + timelineOffset}px` }"
+                class="scrubber__month scrubber__month--chapter"
+              >
+                {{ event.chapter }}
               </span>
             </template>
           </div>
@@ -177,6 +195,7 @@
       </div>
     </div>
     <button
+      v-if="years !== undefined"
       data-tutorial-id="go-to-date-button"
       class="scrubber__jump scrubber__jump--date"
       :title="$t('ui.go-to-date.heading')"
@@ -217,7 +236,7 @@ import Timeline from '@/components/Timeline.vue'
 import EventCard from '@/components/EventCard.vue'
 import { formatDate, prefersReducedMotion } from '@/utils'
 import GoToDate from '@/components/GoToDate.vue'
-import { dateAt, offsetOf } from '@/timeline'
+import { closestEvent, dateAt, offsetOf } from '@/timeline'
 import SeparateTimelineOverview from '@/components/SeparateTimelineOverview.vue'
 
 export default {
@@ -246,7 +265,16 @@ export default {
     }
   },
   computed: {
-    ...mapState(useMainStore, ['events', 'filter', 'activeEvent', 'years']),
+    ...mapState(useMainStore, ['timeline', 'filter', 'activeEvent']),
+    events () {
+      return this.timeline.events
+    },
+    years () {
+      return this.timeline.years
+    },
+    books () {
+      return this.timeline.books
+    },
     contentHeight () {
       return Math.max(92, Object.keys(this.timelines).length * 24 + 64)
     },
@@ -303,6 +331,16 @@ export default {
       }
 
       this.scrollToEvent(event)
+    },
+    events (events, oldEvents) {
+      const event = this.activeEvent ?? closestEvent(oldEvents, this.scrollPosition())
+
+      this.settings.closeGoToDate()
+      this.onResize()
+      this.$nextTick(() => {
+        this.scrollTo(this.offsetOfEvent(event), 'instant')
+        this.onScroll()
+      })
     },
     'filter.latestSeparatedTag' (tag, oldTag) {
       if (tag === oldTag || tag === null) {
@@ -362,8 +400,7 @@ export default {
     onScroll () {
       this.updateOverflow()
 
-      const scroll = this.settings.flipTimeline ? -this.$refs.container.scrollLeft : this.$refs.container.scrollLeft
-      const { date, circa } = dateAt(this.store, scroll)
+      const { date, circa } = dateAt(this.timeline, this.scrollPosition())
 
       this.currentDate = circa ? this.$t('ui.circa', { date: formatDate(date) }) : formatDate(date)
     },
@@ -380,7 +417,7 @@ export default {
       }
     },
     gotoEvent (dir) {
-      const scroll = this.settings.flipTimeline ? -this.$refs.container.scrollLeft : this.$refs.container.scrollLeft
+      const scroll = this.scrollPosition()
 
       const gotoAndScroll = (id) => {
         let index = Math.max(0, Math.min(id, this.events.length - 1))
@@ -395,8 +432,8 @@ export default {
         this.selectEvent(this.events[index])
       }
 
-      if (this.activeEvent !== null && Math.abs(this.activeEvent.offset - scroll) <= 1) {
-        gotoAndScroll(this.activeEvent.index + dir)
+      if (this.activeEvent !== null && Math.abs(this.offsetOfEvent(this.activeEvent) - scroll) <= 1) {
+        gotoAndScroll(this.events.findIndex(event => event.id === this.activeEvent.id) + dir)
 
         return
       }
@@ -405,7 +442,7 @@ export default {
       const prevIndex = endIndex - 1
 
       if (prevIndex === -1) {
-        gotoAndScroll(dir)
+        gotoAndScroll(this.store.isIncludedInNavigation(this.events[0]) ? 0 : dir)
       } else {
         const start = this.events[prevIndex]
         const end = this.events[endIndex]
@@ -437,7 +474,7 @@ export default {
         return
       }
 
-      const offset = offsetOf(this.store, date)
+      const offset = offsetOf(this.timeline, date)
 
       if (offset === undefined) {
         this.jumpToEnd()
@@ -453,7 +490,7 @@ export default {
     scrollToEvent (event) {
       this.$nextTick(() => {
         const scrollTarget = event !== undefined ? event : this.activeEvent
-        this.scrollTo(scrollTarget.offset)
+        this.scrollTo(this.offsetOfEvent(scrollTarget))
       })
     },
     jumpToStart () {
@@ -476,10 +513,17 @@ export default {
 
       this.scrollToEvent(lastEvent)
     },
-    scrollTo (offset) {
+    scrollPosition () {
+      return this.settings.flipTimeline ? -this.$refs.container.scrollLeft : this.$refs.container.scrollLeft
+    },
+    offsetOfEvent ({ id }) {
+      // The active event does not know its position in the order of the books
+      return this.events.find(event => event.id === id).offset
+    },
+    scrollTo (offset, behavior = prefersReducedMotion() ? 'auto' : 'smooth') {
       this.$refs.container.scrollTo({
         left: this.settings.flipTimeline ? -offset : offset,
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth'
+        behavior
       })
     },
     openGoToDate () {
@@ -890,6 +934,10 @@ export default {
     }
   }
 
+  &__year--book, &__month--chapter {
+    white-space: nowrap;
+  }
+
   &__month {
     bottom: 1rem;
     background: #F5ECDA;
@@ -903,7 +951,7 @@ export default {
       bottom: 1rem;
     }
 
-    &--0:before {
+    &--0:before, &--chapter:before {
       display: none;
     }
   }

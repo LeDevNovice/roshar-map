@@ -5,6 +5,7 @@ export const useSettingsStore = defineStore('settings', {
     calendarGuideOpen: false,
     goToDateOpen: false,
     openedMenu: null,
+    timelineOrder: 'date',
     flipTimeline: false,
     flipDirectionalIcons: false
   }),
@@ -33,7 +34,7 @@ export const useSettingsStore = defineStore('settings', {
     }
   },
   persist: {
-    pick: ['flipTimeline', 'flipDirectionalIcons']
+    pick: ['timelineOrder', 'flipTimeline', 'flipDirectionalIcons']
   }
 })
 

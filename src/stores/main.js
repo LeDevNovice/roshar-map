@@ -5,13 +5,15 @@ import baseLocations from '@/stores/locations.json'
 import baseCharacters from '@/stores/characters.json'
 import baseMisc from '@/stores/misc.json'
 import tagCategories from '@/stores/tags.json'
-import { buildTimeline } from '@/timeline'
+import messages from '@generated/lang/en-US.lang.json'
+import { useSettingsStore } from '@/stores/settings'
+import { buildBookTimeline, buildTimeline } from '@/timeline'
 
-const { events, years } = buildTimeline(baseEvents)
+const dateTimeline = buildTimeline(baseEvents)
 
 const mappings = {}
 
-mappings.events = events.reduce((acc, event) => {
+mappings.events = dateTimeline.events.reduce((acc, event) => {
   acc[event.id] = { type: 'events', ...event }
 
   return acc
@@ -44,6 +46,11 @@ mappings.tags = tagCategories.reduce((acc, category) => {
 }, {})
 
 const bookTags = tagCategories.find(category => category.id === 'books').tags.map(tag => tag.id)
+const bookTimeline = buildBookTimeline(
+  baseEvents,
+  Object.fromEntries(baseEvents.map(({ id }) => [id, messages.events[id]?.chapter])),
+  bookTags.map(id => ({ id, title: messages.tags[id] }))
+)
 
 const locationsByMapId = Object.values(mappings.locations).filter(location => location.mapId !== undefined).reduce((acc, location) => {
   acc[location.mapId] = location
@@ -60,8 +67,6 @@ export const useMainStore = defineStore('main', {
    * @returns {object} - The initial state.
    */
   state: () => ({
-    events: markRaw(events),
-    years: markRaw(years),
     locationsByMapId: markRaw(locationsByMapId),
     mappings: markRaw(mappings),
     activeEvent: null,
@@ -83,6 +88,13 @@ export const useMainStore = defineStore('main', {
     }
   }),
   getters: {
+    /**
+     * The timeline in the order chosen in the settings.
+     * @returns {{events: object[], years: object[] | undefined, books: object[] | undefined}} - The timeline.
+     */
+    timeline () {
+      return markRaw(useSettingsStore().timelineOrder === 'book' ? bookTimeline : dateTimeline)
+    },
     /**
      * Checks if an event is included in navigation based on filters.
      * @param {object} state - The store state.

@@ -47,6 +47,30 @@
           </section>
 
           <section
+            class="settings__order"
+            role="radiogroup"
+            aria-labelledby="settings__order-heading"
+          >
+            <h3 id="settings__order-heading">
+              {{ $t('ui.timeline-order.heading') }}
+            </h3>
+            <label
+              v-for="order in ['date', 'book']"
+              :key="order"
+              class="settings__layer"
+            >
+              <input
+                v-model="settings.timelineOrder"
+                type="radio"
+                name="settings__order"
+                :value="order"
+              >
+              <span class="settings__layer-check" />
+              {{ $t(`ui.timeline-order.${order}`) }}
+            </label>
+          </section>
+
+          <section
             class="settings__filters"
             :style="{ paddingBottom: `${separateHeight + 56}px` }"
           >
@@ -159,7 +183,7 @@ export default {
     }
   },
   computed: {
-    ...mapState(useMainStore, ['events', 'filter']),
+    ...mapState(useMainStore, ['filter']),
     ...mapState(useSettingsStore, ['openedMenu']),
     separateHeight () {
       return Math.max(92, (this.filter.separateTags.length + 1) * 24 + 64)
@@ -351,14 +375,14 @@ export default {
     }
   }
 
-  &__filters, &__layers {
+  &__filters, &__layers, &__order {
     padding: 0 1rem 2rem;
     width: 350px;
     max-width: 100%;
     box-sizing: border-box;
   }
 
-  &__layers {
+  &__layers, &__order {
     padding-bottom: 1rem;
   }
 

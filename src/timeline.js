@@ -4,6 +4,16 @@ const DETAIL_CUTOFF_YEAR = 1173
 const TIMELINE_YEAR_DISTANCE = 50
 const TIMELINE_TIE_DISTANCE = 30
 const ANCHOR_YEARS = [-20000, -10000, -5000, -1000, 1, 1000, 1120, 1130, 1140, 1150, 1160, 1165]
+const BOOK_EVENT_DISTANCE = 44
+const BOOK_DISTANCE = 110
+
+// For each group of interludes, the chapter before it and the number of its last interlude
+const INTERLUDES = {
+  twok: [[11, 3], [28, 6], [51, 9]],
+  wor: [[12, 4], [34, 8], [58, 11], [75, 14]],
+  ob: [[32, 3], [57, 6], [87, 11], [113, 14]],
+  row: [[19, 3], [43, 6], [72, 9], [97, 12]]
+}
 
 /**
  * Lays the events out on the timeline. Offsets are in pixels from its start.
@@ -74,13 +84,47 @@ export function buildTimeline (baseEvents) {
 }
 
 /**
+ * Lays the events out in the order in which the books tell them. Those without a chapter come last.
+ * @param {object[]} baseEvents - The events.
+ * @param {{[id: string]: string | undefined}} chapters - The chapters of the events, such as `*Oathbringer* Ch. 5–7`.
+ * @param {{id: string, title: string}[]} bookList - The books, in their order.
+ * @returns {{events: object[], books: object[]}} - The sorted events with their offset, and the start of each book.
+ */
+export function buildBookTimeline (baseEvents, chapters, bookList) {
+  const books = []
+  let offset = 0
+
+  const events = [...baseEvents].sort(compareEvents)
+    .map(event => ({ event, ...parseChapter(chapters[event.id], bookList) }))
+    .sort((a, b) => a.book - b.book || a.position - b.position)
+    .map(({ event, book, chapter }, index, sorted) => {
+      const startsBook = index === 0 || sorted[index - 1].book !== book
+
+      if (index > 0) {
+        offset += startsBook ? BOOK_DISTANCE : BOOK_EVENT_DISTANCE
+      }
+
+      if (startsBook) {
+        books.push({ id: bookList[book]?.id, offset })
+      }
+
+      return { ...event, chapter, index, offset }
+    })
+
+  return { events, books }
+}
+
+/**
  * Finds the date shown at a position of the timeline.
- * @param {{events: object[], years: object[]}} timeline - The timeline.
+ * @param {{events: object[], years: object[] | undefined}} timeline - The timeline.
  * @param {number} offset - The position.
  * @returns {{date: number[], circa: boolean}} - The date, as precise as the position allows.
  */
 export function dateAt ({ events, years }, offset) {
-  const event = events.find(event => Math.abs(event.offset - offset) <= 1)
+  // The dates between two events only have a meaning when the events are sorted by date
+  const event = years === undefined
+    ? closestEvent(events, offset)
+    : events.find(event => Math.abs(event.offset - offset) <= 1)
   if (event !== undefined) {
     return { date: event.date, circa: event.circa === true }
   }
@@ -141,6 +185,45 @@ export function offsetOf ({ years }, date) {
   const dayOfMonth = (week - 1) * 5 + day - 1
 
   return end.offset + monthOffset + dayOfMonth / 50 * (monthEnd - monthOffset)
+}
+
+/**
+ * Finds the event that is the closest to a position of the timeline.
+ * @param {object[]} events - The events of the timeline.
+ * @param {number} offset - The position.
+ * @returns {object} - The event.
+ */
+export function closestEvent (events, offset) {
+  return events.reduce((a, b) => Math.abs(b.offset - offset) < Math.abs(a.offset - offset) ? b : a)
+}
+
+/**
+ * Reads where a chapter stands in the books.
+ * @param {string | undefined} text - The chapters of an event, of which the first one counts.
+ * @param {{id: string, title: string}[]} bookList - The books, in their order.
+ * @returns {{book: number, position: number, chapter: string | undefined}} - The indices to sort by, and the number to show.
+ */
+function parseChapter (text, bookList) {
+  const [, title, rest] = text?.match(/^\*([^*]+)\*(.*)$/) ?? []
+  const book = bookList.findIndex(book => book.title === title)
+
+  if (book === -1) {
+    return { book: bookList.length, position: 0 }
+  }
+
+  const [chapter, interlude, number] = rest.match(/(I-)?(\d+)/) ?? []
+
+  if (chapter === undefined) {
+    return { book, position: rest.includes('Epilogue') ? Number.MAX_VALUE : 0 }
+  }
+
+  if (interlude === undefined) {
+    return { book, position: Number(number), chapter }
+  }
+
+  const [previousChapter] = INTERLUDES[bookList[book].id]?.find(([, last]) => number <= last) ?? [Number.MAX_SAFE_INTEGER]
+
+  return { book, position: previousChapter + number / 100, chapter }
 }
 
 /**

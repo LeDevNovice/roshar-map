@@ -11,6 +11,12 @@
         "menu": "Menu",
         "settings": "Settings",
         "layers": "Layers",
+        "timeline-order": {
+            "heading": "Timeline order",
+            "date": "By date",
+            "book": "By book",
+            "no-chapter": "No chapter"
+        },
         "filters": "Filters",
         "close": "Close",
         "back": "Back",
