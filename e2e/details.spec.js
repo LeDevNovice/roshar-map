@@ -107,3 +107,74 @@ test('names the series in the page title', async ({ page }) => {
 
   await expect(page).toHaveTitle('Urithiru | The Stormlight Archive')
 })
+
+test.describe('with a disabled book', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.filter = JSON.stringify({ tags: ['row', 'dalinar'], separateTags: [], latestSeparatedTag: null, lockedTag: null })
+    })
+  })
+
+  test('warns before opening a link to one of its events @mobile', async ({ page }) => {
+    await openMap(page, '#/en-US/events/taravangian-ascends')
+
+    await expect(page.locator('.spoiler-warning')).toContainText('Rhythm of War')
+    await expect(page).toHaveTitle('Map of Roshar | The Stormlight Archive')
+    await expect(page.locator('.details')).toHaveCount(0)
+    await expect(page.locator('.event-card')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Show anyway' }).click()
+    await expect(page.locator('.details__title')).toHaveText('Taravangian Ascends')
+    await expect(page).toHaveURL(/#\/en-US\/events\/taravangian-ascends$/)
+    await expect(page.locator('.spoiler-warning')).toHaveCount(0)
+
+    // A confirmed entry opens again without a warning until the page is reloaded
+    await page.locator('.details').getByTitle('Close').click()
+    await expect(page.locator('.details')).toHaveCount(0)
+    await page.goBack()
+    await expect(page.locator('.details__title')).toHaveText('Taravangian Ascends')
+
+    // The event was the active one, which is restored when the page loads
+    await page.reload()
+    await openMap(page, '#/en-US/events/taravangian-ascends')
+    await expect(page.locator('.spoiler-warning')).toBeVisible()
+    await expect(page.locator('.event-card')).toHaveCount(0)
+  })
+
+  test('stays on the current entry when the warning is closed', async ({ page }) => {
+    await openMap(page, '#/en-US/locations/urithiru')
+    const expectCurrentEntry = async () => {
+      await expect(page).toHaveURL(/#\/en-US\/locations\/urithiru$/)
+      await expect(page).toHaveTitle('Urithiru | The Stormlight Archive')
+      await expect(page.locator('.details__title')).toHaveText('Urithiru')
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
+    }
+    await expectCurrentEntry()
+
+    // Following the link again is not a confirmation, whether the warning is still open or not
+    for (const locale of ['en-US', 'en-US', 'ru']) {
+      await page.evaluate((hash) => { window.location.hash = hash }, `#/${locale}/events/taravangian-ascends`)
+      await expect(page.locator('.spoiler-warning')).toBeVisible()
+      await expectCurrentEntry()
+    }
+
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.spoiler-warning')).toHaveCount(0)
+    await expectCurrentEntry()
+
+    await page.evaluate(() => { window.location.hash = '#/en-US/events/taravangian-ascends' })
+    await expect(page.locator('.spoiler-warning')).toBeVisible()
+
+    // Another entry replaces the warning
+    await page.evaluate(() => { window.location.hash = '#/en-US/characters/dalinar' })
+    await expect(page.locator('.details__title', { hasText: 'Dalinar Kholin' })).toBeVisible()
+    await expect(page.locator('.spoiler-warning')).toHaveCount(0)
+  })
+
+  test('opens the events of the other books without a warning', async ({ page }) => {
+    await openMap(page, '#/en-US/events/first-meeting-of-monarchs')
+
+    await expect(page.locator('.details__title')).toBeVisible()
+    await expect(page.locator('.spoiler-warning')).toHaveCount(0)
+  })
+})

@@ -107,6 +107,31 @@ test('keeps the measurement when escape closes a panel', async ({ page }) => {
   await expect(start).toHaveCount(0)
 })
 
+test('keeps the settings and the measurement when escape closes the spoiler warning', async ({ page }) => {
+  await openMap(page)
+  await page.getByTitle('Measure distances').click()
+  await page.locator('canvas').click({ position: { x: 640, y: 300 } })
+  const start = page.locator('.measurement-result').getByRole('row', { name: 'Start' })
+  await expect(start).toBeVisible()
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.locator('.settings__tag-list li', { hasText: 'Rhythm of War' }).getByTitle('Disable').click()
+  await page.evaluate(() => { window.location.hash = '#/en-US/events/taravangian-ascends' })
+  await expect(page.locator('.spoiler-warning')).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.spoiler-warning')).toHaveCount(0)
+  await expect(page.locator('.settings--open')).toHaveCount(1)
+
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.settings--open')).toHaveCount(0)
+  await page.evaluate(() => { window.location.hash = '#/en-US/events/taravangian-ascends' })
+  await expect(page.locator('.spoiler-warning')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.spoiler-warning')).toHaveCount(0)
+  await expect(start).toBeVisible()
+})
+
 test.describe('with reduced motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
 

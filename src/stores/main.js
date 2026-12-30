@@ -66,6 +66,9 @@ export const useMainStore = defineStore('main', {
     mappings: markRaw(mappings),
     activeEvent: null,
     activeEventId: null,
+    // Entries of disabled books, given as `type/id`: the one waiting for a confirmation and the confirmed ones
+    blockedEntry: null,
+    confirmedEntries: [],
     filter: {
       tags: [],
       separateTags: [],

@@ -63,6 +63,12 @@
     <transition name="calendar-guide">
       <CalendarGuide v-if="settings.calendarGuideOpen" />
     </transition>
+    <transition name="spoiler-warning">
+      <SpoilerWarning
+        v-if="ready && !showChangelog && store.blockedEntry !== null"
+        :entry="store.blockedEntry"
+      />
+    </transition>
     <transition
       name="first-visit-window"
       appear
@@ -107,6 +113,7 @@ import Details from '@/components/Details.vue'
 import CalendarGuide from '@/components/CalendarGuide.vue'
 import Tutorial from '@/components/Tutorial.vue'
 import FirstVisitWindow from '@/components/FirstVisitWindow.vue'
+import SpoilerWarning from '@/components/SpoilerWarning.vue'
 import ErrorScreen from '@/components/ErrorScreen.vue'
 import Changelog, { VERSION as CHANGELOG_VERSION } from '@/components/Changelog.vue'
 import '@/assets/fonts/baskerville.scss'
@@ -123,6 +130,7 @@ export default {
     VueFeather,
     Search,
     ErrorScreen,
+    SpoilerWarning,
     FirstVisitWindow,
     Tutorial,
     CalendarGuide,
@@ -205,14 +213,14 @@ export default {
   methods: {
     closeOnEscape (event) {
       // Escape can also cancel the text being composed in the search, for example in Chinese
-      if (event.key !== 'Escape' || event.isComposing || this.openedMenu === null) {
+      if (event.key !== 'Escape' || event.isComposing || (this.openedMenu === null && this.store.blockedEntry === null)) {
         return
       }
 
       event.stopPropagation()
 
       // These windows open above the menus and close themselves
-      if (!this.settings.calendarGuideOpen && !this.settings.goToDateOpen) {
+      if (!this.settings.calendarGuideOpen && !this.settings.goToDateOpen && this.store.blockedEntry === null) {
         this.closeMenu()
       }
     },

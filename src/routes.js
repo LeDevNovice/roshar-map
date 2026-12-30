@@ -41,6 +41,36 @@ const router = createRouter({
   ]
 })
 
+// Before anything else, so that a link to an entry of a disabled book changes neither the language nor the title
+router.beforeEach((to, from, next) => {
+  const store = useMainStore()
+  const entry = `${to.name}/${to.params.id}`
+
+  if (!to.meta.details || store.confirmedEntries.includes(entry) || !store.isInDisabledBook(entry)) {
+    // The redirect below keeps the warning
+    if (to.redirectedFrom === undefined) {
+      store.blockedEntry = null
+    }
+
+    next()
+    return
+  }
+
+  store.blockedEntry = entry
+
+  if (from.matched.length > 0) {
+    next(false)
+    return
+  }
+
+  // The last active event is restored when the page loads
+  if (store.activeEventId === to.params.id) {
+    store.unselectEvent()
+  }
+
+  next({ name: 'root', params: { locale: to.params.locale }, replace: true })
+})
+
 router.beforeEach(async (to, from, next) => {
   const locale = to.params.locale
 
@@ -60,7 +90,11 @@ router.beforeEach(async (to, from, next) => {
   next()
 })
 
-router.afterEach((to, from) => {
+router.afterEach((to, from, failure) => {
+  if (failure) {
+    return
+  }
+
   const oldLocale = from.params.locale
   const newLocale = to.params.locale
 
@@ -74,7 +108,11 @@ router.afterEach((to, from) => {
   }
 })
 
-router.afterEach((to) => {
+router.afterEach((to, from, failure) => {
+  if (failure) {
+    return
+  }
+
   let pageName = i18n.global.t('name')
 
   if (to.name !== 'root') {

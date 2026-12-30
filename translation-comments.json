@@ -79,6 +79,12 @@
     "ui.date-help": "Date Help Tooltip",
     "ui.chapter": "Chapter Icon Tooltip",
     "ui.dismiss": "Dismiss Link/Button",
+    "ui.spoiler-warning": "Spoiler Warning (link to an entry of a disabled book)",
+    "ui.spoiler-warning.text": {
+        "name": "Text",
+        "markdown": "block"
+    },
+    "ui.spoiler-warning.confirm": "Show Entry Button",
     "ui.first-visit": "First Visit Panel",
     "ui.first-visit.heading": "Heading",
     "ui.first-visit.spoilers": {
