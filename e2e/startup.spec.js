@@ -17,7 +17,8 @@ test.describe('on the first visit', () => {
 
   test('shows the introduction once', async ({ page }) => {
     await openMap(page)
-    await page.locator('.changelog__confirm').click()
+    await expect(page.locator('.first-visit-window')).toBeVisible()
+    await expect(page.locator('.changelog')).toHaveCount(0)
     await page.locator('.first-visit-window').getByRole('button', { name: 'Dismiss' }).last().click()
     await expect(page.locator('.first-visit-window')).toHaveCount(0)
 
@@ -29,7 +30,6 @@ test.describe('on the first visit', () => {
 
   test('hides the events of the books that are not read yet', async ({ page }) => {
     await openMap(page)
-    await page.locator('.changelog__confirm').click()
     const event = page.locator('.timeline__event[title="Taravangian Ascends"]')
     await expect(event).toBeEnabled()
 
@@ -51,7 +51,6 @@ test.describe('on the first visit', () => {
   test('shows all the books on a small screen @mobile', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 553 })
     await openMap(page)
-    await page.locator('.changelog__confirm').click()
 
     const lastBook = page.locator('.first-visit-window').getByText('Rhythm of War', { exact: true }).last()
     await expect(lastBook).toBeInViewport({ ratio: 1 })
@@ -62,6 +61,24 @@ test.describe('on the first visit', () => {
     await expect(page.locator('.first-visit-window')).toHaveCount(0)
   })
 })
+
+for (const [visitor, name, value] of [['has never seen it', 'tutorialDone', 'true'], ['has only seen an older one', 'changelogVersion', 'older']]) {
+  test.describe(`for a returning visitor who ${visitor}`, () => {
+    test.use({
+      storageState: ({ baseURL }, use) => use({ cookies: [], origins: [{ origin: baseURL, localStorage: [{ name, value }] }] })
+    })
+
+    test('shows the changelog once', async ({ page }) => {
+      await openMap(page)
+      await page.locator('.changelog__confirm').click()
+      await expect(page.locator('.changelog')).toHaveCount(0)
+
+      await page.reload()
+      await openMap(page)
+      await expect(page.locator('.changelog')).toHaveCount(0)
+    })
+  })
+}
 
 for (const [language, locale] of [['es', 'es-ES'], ['es-MX', 'es-ES'], ['ru-RU', 'ru'], ['tr-TR', 'tr'], ['zh-CN', 'zh']]) {
   test.describe(`with a browser set to ${language}`, () => {

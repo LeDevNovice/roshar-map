@@ -188,6 +188,13 @@ export default {
       }
     }
   },
+  created () {
+    // Nothing is new for someone who has never opened the app
+    if (this.firstVisit && window.localStorage.changelogVersion === undefined) {
+      window.localStorage.changelogVersion = CHANGELOG_VERSION
+      this.showChangelog = false
+    }
+  },
   mounted () {
     // Capturing, because the map also listens to this key to reset the measurement
     document.addEventListener('keydown', this.closeOnEscape, true)
