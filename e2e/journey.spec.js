@@ -1,22 +1,26 @@
 import { expect, openMap, test } from './fixtures'
 
+const CURRENT_COLOR = [250, 241, 219]
+const PAST_COLOR = [168, 201, 235]
+
 /**
- * Counts the pixels in the color of the line of a journey, in the middle of the map.
+ * Counts the pixels of a color in the middle of the map.
  * @param {import('@playwright/test').Page} page - The page to use.
+ * @param {number[]} color - The color of the current or the past part of a journey.
  * @returns {Promise<number>} - The number of pixels.
  */
-async function countLinePixels (page) {
+async function countPixels (page, color) {
   const image = await page.screenshot({ clip: { x: 400, y: 100, width: 600, height: 250 } })
 
-  return await page.evaluate(async (url) => {
+  return await page.evaluate(async ([url, color]) => {
     const image = Object.assign(document.createElement('img'), { src: url })
     await image.decode()
     const context = document.createElement('canvas').getContext('2d')
     Object.assign(context.canvas, { width: image.width, height: image.height })
     context.drawImage(image, 0, 0)
     const { data } = context.getImageData(0, 0, image.width, image.height)
-    return data.filter((red, i) => i % 4 === 0 && Math.abs(red - 250) < 4 && Math.abs(data[i + 1] - 241) < 4 && Math.abs(data[i + 2] - 219) < 4).length
-  }, `data:image/png;base64,${image.toString('base64')}`)
+    return data.filter((_, i) => i % 4 === 0 && color.every((value, j) => Math.abs(data[i + j] - value) < 4)).length
+  }, [`data:image/png;base64,${image.toString('base64')}`, color])
 }
 
 /**
@@ -56,14 +60,17 @@ test('follows the journey of a character @mobile', async ({ page, isMobile }) =>
 test('draws the journey up to the active event, even once its card is closed', async ({ page }) => {
   await lockTimeline(page, 'shallan', 'the-battle-of-thaylen-field')
   await openMap(page)
-  await expect.poll(() => countLinePixels(page), { timeout: 30000 }).toBeGreaterThan(300)
+  await expect.poll(() => countPixels(page, CURRENT_COLOR), { timeout: 30000 }).toBeGreaterThan(300)
+  await expect.poll(() => countPixels(page, PAST_COLOR), { timeout: 30000 }).toBeGreaterThan(300)
 
   await page.mouse.click(300, 560)
   await expect(page.locator('.event-card')).toHaveCount(0)
-  expect(await countLinePixels(page)).toBeGreaterThan(300)
+  expect(await countPixels(page, CURRENT_COLOR)).toBeGreaterThan(300)
+  expect(await countPixels(page, PAST_COLOR)).toBeGreaterThan(300)
 
   await page.locator('.journey-panel').getByTitle('Close').click()
-  await expect.poll(() => countLinePixels(page), { timeout: 30000 }).toBeLessThan(30)
+  await expect.poll(() => countPixels(page, CURRENT_COLOR), { timeout: 30000 }).toBeLessThan(30)
+  await expect.poll(() => countPixels(page, PAST_COLOR), { timeout: 30000 }).toBeLessThan(30)
 })
 
 test('does not draw what comes after the active event', async ({ page }) => {
@@ -71,9 +78,9 @@ test('does not draw what comes after the active event', async ({ page }) => {
   await openMap(page)
 
   await expect(page.locator('.journey-panel')).toBeVisible()
-  // Once the camera has reached the event: about 640 for the legs until there, 1680 with the later ones
-  await page.waitForTimeout(3000)
-  expect(await countLinePixels(page)).toBeLessThan(1000)
+  // Shallan only came from Jah Keved so far
+  await expect.poll(() => countPixels(page, CURRENT_COLOR), { timeout: 30000 }).toBeGreaterThan(300)
+  expect(await countPixels(page, PAST_COLOR)).toBeLessThan(30)
 })
 
 test('does not draw a journey for a book', async ({ page }) => {
