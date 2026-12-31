@@ -82,6 +82,13 @@
             :content="text"
             tag="article"
           />
+          <button
+            v-if="details.type === 'characters' && store.hasJourney(details.id)"
+            class="details__read-more details__journey"
+            @click="store.showJourney(details.id)"
+          >
+            {{ $t('ui.journey.show') }}
+          </button>
           <a
             v-if="details.coppermind !== undefined"
             :href="`https://coppermind.net/wiki/${details.coppermind}`"
@@ -925,6 +932,15 @@ export default {
       color: #f6f8fa;
       background-size: 100% 100% !important;
     }
+  }
+
+  &__journey {
+    width: calc(100% - 2rem);
+    margin-bottom: 1rem;
+    background-color: transparent;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
   }
 
   &__share, &__related {

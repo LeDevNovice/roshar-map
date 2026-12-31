@@ -256,6 +256,9 @@
     "ui.go-to-date.errors.week-required": "Week Required",
     "ui.lock-timeline": "Lock Timeline Button",
     "ui.unlock-timeline": "Unlock Timeline Button",
+    "ui.journey": "Journey of a Character on the Map",
+    "ui.journey.show": "Show Journey Button",
+    "ui.journey.explanation": "Explanation",
     "ui.translation-by": "Translation Credits",
     "ui.image-credits": {
         "name": "Image Credits",

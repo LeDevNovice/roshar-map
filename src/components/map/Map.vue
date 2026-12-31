@@ -19,6 +19,13 @@
         @close="measurementStore.toggle()"
       />
     </transition>
+    <transition name="map__journey-panel">
+      <JourneyPanel
+        v-if="store.journeyTag !== null && journeyEnd !== null && !measurementActive && !isLayerActivatedByEntry('factions')"
+        :tag="store.journeyTag"
+        class="map__journey-panel"
+      />
+    </transition>
   </div>
 </template>
 
@@ -61,10 +68,13 @@ import Shadesmar from '@/components/map/layers/Shadesmar'
 import FactionsLegend from '@/components/map/layers/FactionsLegend.vue'
 import Measurement from '@/components/map/Measurement'
 import MeasurementResult from '@/components/map/MeasurementResult.vue'
+import Journey from '@/components/map/Journey'
+import JourneyPanel from '@/components/map/JourneyPanel.vue'
+import { buildJourney } from '@/journey'
 
 export default {
   name: 'Map',
-  components: { MeasurementResult, FactionsLegend },
+  components: { MeasurementResult, FactionsLegend, JourneyPanel },
   props: {
     transitions: {
       type: Boolean
@@ -89,7 +99,9 @@ export default {
         x: 0,
         y: 0
       },
-      measurementResult: null
+      measurementResult: null,
+      // The journey remains visible once the card of its last event is closed
+      journeyEnd: null
     }
   },
   computed: {
@@ -104,6 +116,15 @@ export default {
     },
     activeEvent () {
       return this.transitions ? this.store.activeEvent : null
+    },
+    journeyStops () {
+      if (this.store.journeyTag === null || this.journeyEnd === null) {
+        return []
+      }
+
+      const shadesmar = [this.layersActive, this.activeEvent, this.activeLocation].some(source => source?.shadesmar === true)
+
+      return buildJourney(this.store.timeline.events, this.store.isIncludedInNavigation, this.journeyEnd, shadesmar)
     }
   },
   watch: {
@@ -112,6 +133,9 @@ export default {
     },
     activeLocation (location, oldLocation) {
       this.onLocationChanged(location, oldLocation)
+    },
+    journeyStops (stops) {
+      this.journey.show(stops)
     },
     layersActive: {
       handler (layersActive) {
@@ -360,6 +384,7 @@ export default {
         factions: markRaw(new Factions(textures.factions))
       }
       this.measurement = markRaw(new Measurement())
+      this.journey = markRaw(new Journey())
 
       this.scene = markRaw(new Scene())
       this.scene.add(
@@ -370,6 +395,7 @@ export default {
         this.layers.factions,
         this.layers.silverKingdoms,
         this.layers.oathgates,
+        this.journey,
         this.measurement
       )
 
@@ -408,6 +434,8 @@ export default {
       if (event === null) {
         return
       }
+
+      this.journeyEnd = event
 
       const newPosition = event.coordinates
       const target = new Vector3(newPosition.x - 512, 256 - newPosition.y, 0)
@@ -494,6 +522,8 @@ export default {
         document.body.style.cursor = 'crosshair'
         this.measurement.update(this.camera, timestamp, delta)
       }
+
+      this.journey.update(this.camera, this.renderer.domElement.clientHeight)
 
       this.updateTextHighlights(delta)
 
@@ -711,7 +741,7 @@ export default {
     pointer-events: none;
   }
 
-  &__factions-legend, &__measurement-result {
+  &__factions-legend, &__measurement-result, &__journey-panel {
     position: absolute;
     top: 2rem;
     z-index: 11;

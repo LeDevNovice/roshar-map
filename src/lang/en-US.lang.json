@@ -178,6 +178,10 @@
         "lock-timeline": "Lock navigation to timeline",
         "unlock-timeline": "Unlock navigation",
         "translation-by": "Translation by",
+        "journey": {
+            "show": "Show journey",
+            "explanation": "Known stops, not the exact route."
+        },
         "image-credits": "by {credits}",
         "share": "Share",
         "measurement": {

@@ -96,6 +96,26 @@ export const useMainStore = defineStore('main', {
       return markRaw(useSettingsStore().timelineOrder === 'book' ? bookTimeline : dateTimeline)
     },
     /**
+     * The character whose journey the map shows, that is the one to which the navigation is locked.
+     * @param {object} state - The store state.
+     * @returns {string | null} - The tag of the character.
+     */
+    journeyTag (state) {
+      return state.mappings.characters[state.filter.lockedTag] !== undefined ? state.filter.lockedTag : null
+    },
+    /**
+     * Checks if a character has a journey to show.
+     * @param {object} state - The store state.
+     * @returns {(tag: string) => boolean} - Function to check a character.
+     */
+    hasJourney (state) {
+      return (tag) => {
+        return state.mappings.tags[tag] !== undefined && dateTimeline.events.some(({ hideMarker, tags = [] }) => {
+          return hideMarker !== true && tags.includes(tag) && !tags.some(t => t !== tag && state.filter.tags.includes(t))
+        })
+      }
+    },
+    /**
      * Checks if an event is included in navigation based on filters.
      * @param {object} state - The store state.
      * @returns {(event: object) => boolean} - Function to check if event is included.
@@ -234,6 +254,17 @@ export const useMainStore = defineStore('main', {
      */
     unlockTag () {
       this.filter.lockedTag = null
+    },
+    /**
+     * Shows the journey of a character, from its start.
+     * @param {string} tag - The tag of the character.
+     */
+    showJourney (tag) {
+      this.enableTagSeparation(tag)
+      // Otherwise the timeline scrolls to the first event of the character, even if its book is disabled
+      this.filter.latestSeparatedTag = null
+      this.lockTag(tag)
+      this.selectEvent(this.timeline.events.find(event => this.isIncludedInNavigation(event)))
     }
   },
   persist: [
