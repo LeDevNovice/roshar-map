@@ -85,7 +85,7 @@ test.describe('in the order of the books', () => {
   }
 
   test('steps through the events by chapter @mobile', async ({ page }) => {
-    await openMap(page, '#/en-US/events/shallan-kills-her-mother')
+    await openMap(page, '/en-US/events/shallan-kills-her-mother')
     await page.locator('.details').getByTitle('Close').click()
     await chooseOrder(page, 'By book')
     const card = page.locator('.event-card')
@@ -132,8 +132,7 @@ test.describe('in the order of the books', () => {
     await chooseOrder(page, 'By book')
     await expect(page.getByTitle('Go to Date')).toHaveCount(0)
 
-    await page.goto('about:blank')
-    await openMap(page, '#/en-US/events/kaladin-is-born')
+    await openMap(page, '/en-US/events/kaladin-is-born')
     await expect(page.getByTitle('Go to Date')).toHaveCount(0)
     const event = page.locator('.timeline__event--active')
     const indicator = page.locator('.scrubber__indicator')

@@ -37,11 +37,11 @@ async function lockTimeline (page, lockedTag, activeEvent) {
 }
 
 test('follows the journey of a character @mobile', async ({ page, isMobile }) => {
-  await openMap(page, '#/en-US/characters/shallan')
+  await openMap(page, '/en-US/characters/shallan')
   await page.getByRole('button', { name: 'Show journey' }).click()
 
   const panel = page.locator('.journey-panel')
-  await expect(page).toHaveURL(/#\/en-US$/)
+  await expect(page).toHaveURL('/en-US')
   await expect(panel.getByRole('heading')).toHaveText('Shallan')
   await expect(panel.getByText('Known stops, not the exact route.')).toHaveCount(isMobile ? 0 : 1)
   await expect(page.locator('.event-card__name')).toHaveText('Shallan is born')
@@ -98,7 +98,7 @@ test('skips the events of disabled books', async ({ page }) => {
     latestSeparatedTag: null,
     lockedTag: null
   })))
-  await openMap(page, '#/en-US/characters/shallan')
+  await openMap(page, '/en-US/characters/shallan')
   await page.getByRole('button', { name: 'Show journey' }).click()
 
   await expect(page.locator('.event-card__name')).toHaveText('Shallan is born')
@@ -107,12 +107,12 @@ test('skips the events of disabled books', async ({ page }) => {
 })
 
 test('only offers a journey to characters with events', async ({ page }) => {
-  await openMap(page, '#/en-US/characters/gavilar')
+  await openMap(page, '/en-US/characters/gavilar')
   await expect(page.locator('.details__title')).toHaveText('Gavilar Kholin')
   await expect(page.getByRole('button', { name: 'Show journey' })).toHaveCount(0)
 
   // Some events are about Odium, but no timeline is
-  await page.goto('#/en-US/characters/odium')
+  await openMap(page, '/en-US/characters/odium')
   await expect(page.locator('.details__title', { hasText: 'Odium' })).toBeVisible()
   await expect(page.locator('.details__title')).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Show journey' })).toHaveCount(0)

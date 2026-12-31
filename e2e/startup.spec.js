@@ -7,7 +7,7 @@ test('changes the language from the menu', async ({ page }) => {
   await page.getByRole('link', { name: 'Language' }).click()
   await page.getByRole('link', { name: 'Español' }).click()
 
-  await expect(page).toHaveURL(/#\/es-ES$/)
+  await expect(page).toHaveURL('/es-ES')
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-ES')
   await expect(page.locator('.timeline__event[title="Asesinato de Gavilar"]')).toHaveCount(1)
 })
@@ -87,15 +87,15 @@ for (const [language, locale] of [['es', 'es-ES'], ['es-MX', 'es-ES'], ['ru-RU',
     test(`starts in ${locale}`, async ({ page }) => {
       await page.goto('/')
 
-      await expect(page).toHaveURL(new RegExp(`#/${locale}$`), { timeout: 10000 })
+      await expect(page).toHaveURL(`/${locale}`, { timeout: 10000 })
     })
   })
 }
 
 test('falls back to English for an unavailable language', async ({ page }) => {
-  await page.goto('/#/fr-FR')
+  await page.goto('/fr-FR')
 
-  await expect(page).toHaveURL(/#\/en-US$/)
+  await expect(page).toHaveURL('/en-US')
 })
 
 test.describe('with a browser set to an unavailable language', () => {
@@ -104,15 +104,15 @@ test.describe('with a browser set to an unavailable language', () => {
   test('starts in English', async ({ page }) => {
     await page.goto('/')
 
-    await expect(page).toHaveURL(/#\/en-US$/)
+    await expect(page).toHaveURL('/en-US')
   })
 })
 
 test.describe('with the service worker', () => {
   test.use({ serviceWorkers: 'allow' })
 
-  test('does not download the languages that are not in use', async ({ page }) => {
-    await page.goto('/#/en-US')
+  test('does not download the languages that are not in use and the pages of the entries', async ({ page }) => {
+    await page.goto('/en-US')
 
     const files = await page.evaluate(`navigator.serviceWorker.ready
       .then(() => caches.keys())
@@ -120,6 +120,6 @@ test.describe('with the service worker', () => {
       .then(requests => requests.flat().map(({ url }) => url))`)
 
     expect(files.filter(file => file.includes('/assets/main-'))).not.toHaveLength(0)
-    expect(files.filter(file => /\.lang-|search-index/.test(file))).toEqual([])
+    expect(files.filter(file => /\.lang-|search-index|\/(events|locations|characters|misc)\//.test(file))).toEqual([])
   })
 })

@@ -13,7 +13,7 @@ RUN yarn install --immutable
 COPY vite.config.mjs index.html README.md /app/
 
 COPY ./bin /app/bin
-COPY ./build/vite-plugin-generated-assets.mjs /app/build/vite-plugin-generated-assets.mjs
+COPY ./build/*.mjs /app/build/
 COPY ./public /app/public
 COPY ./translations /app/translations
 COPY ./src /app/src

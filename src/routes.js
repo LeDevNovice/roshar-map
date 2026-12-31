@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { i18n, loadLanguageAsync } from '@/i18n'
 import { useMainStore } from '@/stores/main'
 import Map from '@/components/map/Map.vue'
@@ -12,7 +12,7 @@ const EmptyComponent = {
 const detailRoutes = ['events', 'locations', 'characters', 'misc']
 
 const router = createRouter({
-  history: createWebHashHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       name: 'root',
@@ -39,6 +39,18 @@ const router = createRouter({
       }))
     }
   ]
+})
+
+// Links shared before the entries had their own page
+router.beforeEach((to, from, next) => {
+  if (!to.hash.startsWith('#/')) {
+    next()
+    return
+  }
+
+  // The guard below would keep the warning after a redirect
+  useMainStore().blockedEntry = null
+  next({ path: to.hash.substring(1), replace: true })
 })
 
 // Before anything else, so that a link to an entry of a disabled book changes neither the language nor the title

@@ -40,7 +40,7 @@ test('toggles a layer', async ({ page }) => {
 })
 
 test('picks a date in the calendar guide', async ({ page }) => {
-  await openMap(page, '#/en-US/events/adolin-is-born')
+  await openMap(page, '/en-US/events/adolin-is-born')
   await page.getByTitle('How to read this?').click()
   const guide = page.locator('.calendar-guide')
   await expect(guide.getByTitle('Close')).toBeFocused()
@@ -75,7 +75,7 @@ for (const { button, panel } of menus) {
 }
 
 test('closes only the topmost window with escape', async ({ page }) => {
-  await openMap(page, '#/en-US/events/adolin-is-born')
+  await openMap(page, '/en-US/events/adolin-is-born')
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByTitle('How to read this?').click()
   await expect(page.locator('.calendar-guide')).toBeVisible()

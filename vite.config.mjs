@@ -2,6 +2,7 @@ import path from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import { imagetools } from 'vite-imagetools'
+import { entryPagesPlugin } from './build/vite-plugin-entry-pages.mjs'
 import { generatedAssetsPlugin } from './build/vite-plugin-generated-assets.mjs'
 
 function normalizeBase(publicUrl) {
@@ -36,6 +37,7 @@ export default ({ mode }) => {
     },
     plugins: [
       generatedAssetsPlugin(),
+      entryPagesPlugin(),
       imagetools({
         include: '**/entries/**/*',
         cache: {
@@ -102,8 +104,9 @@ export default ({ mode }) => {
             skipWaiting: true,
             clientsClaim: true,
             maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
-            // Visitors only need the language and search index they use, which are cached at runtime
-            globIgnores: ['**/*.lang-*.js', '**/search-index/**'],
+            // Visitors only need the language and search index they use, which are cached at runtime.
+            // The pages of the entries only differ in their preview, index.html replaces them
+            globIgnores: ['**/*.lang-*.js', '**/search-index/**', '*/**/index.html', '404.html'],
             runtimeCaching: [
               {
                 urlPattern: ({ request }) => request.mode === 'navigate',
