@@ -1,5 +1,13 @@
 import { expect, openMap, test } from './fixtures'
 
+test('starts when no other site can be reached', async ({ page, baseURL }) => {
+  await page.route(url => !url.href.startsWith(baseURL) && url.protocol.startsWith('http'), route => route.abort())
+
+  await openMap(page, '/ru')
+
+  await expect(page.getByTitle('Меню')).toBeVisible()
+})
+
 test('changes the language from the menu', async ({ page }) => {
   await openMap(page)
 
