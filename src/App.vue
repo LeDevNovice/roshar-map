@@ -118,6 +118,7 @@ import ErrorScreen from '@/components/ErrorScreen.vue'
 import Changelog, { VERSION as CHANGELOG_VERSION } from '@/components/Changelog.vue'
 import '@/assets/fonts/baskerville.scss'
 import '@/assets/fonts/hebrew.scss'
+import '@/assets/fonts/cyrillic.scss'
 import Search from '@/components/search/Search.vue'
 import { mapActions, mapState } from 'pinia'
 import { useMainStore } from '@/stores/main'
@@ -262,8 +263,6 @@ export default {
 </script>
 
 <style lang="scss">
-@import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap');
-
 body {
   margin: 0;
   padding: 0;
